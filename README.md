@@ -1,0 +1,76 @@
+# Axiom Risk Auditor
+
+**v0.3.0 — educational quantitative finance research prototype**
+
+Axiom compares portfolio risk forecasts across distributional assumptions and dynamic volatility models. Its Streamlit interface supports portfolio configuration, simulated terminal-value distributions, comparative tail-risk metrics, statistical backtesting, convergence diagnostics, uncertainty intervals, historical crisis replay, correlation stress testing and custom long-only multi-asset portfolios.
+
+## Models and methodology
+
+- Normal Monte Carlo and empirical historical bootstrap.
+- Student-t Monte Carlo with five degrees of freedom and variance-standardized innovations.
+- GARCH(1,1) with Gaussian innovations and GARCH(1,1) with fitted Student-t innovations.
+- Value at Risk (VaR), Expected Shortfall (ES), and simulated probability of loss, using daily rebalancing and no trading costs.
+- Benchmark: 50% SPY / 50% QQQ, adjusted historical prices for 2021–2025; 1,254 daily returns. Rolling one-day VaR evaluation uses a 252-day estimation window and 1,002 subsequent forecasts per model and risk confidence level (95% and 99%).
+- Kupiec unconditional coverage and Christoffersen independence and conditional coverage likelihood-ratio tests; significance level 5%. The displayed verdict refers only to Kupiec coverage.
+- Convergence diagnostics: four models, 5,000 / 20,000 / 100,000 simulations, ten random seeds per configuration. Across-run standard deviation measures numerical stability, not forecast accuracy.
+- Moving-block bootstrap uncertainty: three constant-volatility models, 20-day blocks, 1,000 resamples per risk level. GARCH parameter uncertainty is not included.
+
+## Benchmark evaluation
+
+The original research benchmark compared five models using rolling one-day forecasts. This public source edition omits archived numerical results pending data redistribution review. The scripts below regenerate outputs locally using data the reader is authorized to use. Non-rejection of a statistical test does not establish model validity, and VaR coverage tests do not validate Expected Shortfall.
+
+## Run locally
+
+Use Python 3.11.14 (the recorded development version). From the repository root on macOS/Linux:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-freeze.txt
+python -m pip install matplotlib
+export AXIOM_ALLOW_LIVE_DATA=1
+python convergence_engine.py
+python advanced_backtest.py
+python uncertainty_engine.py
+python crisis_replay.py
+python -m streamlit run dashboard.py
+```
+
+The frozen requirements are the recorded Replit environment, not a newly validated lockfile. Matplotlib is an additional dependency used by legacy scripts. Installation and launch have not been independently verified on a clean machine. `pyproject.toml` retains the original Replit scaffold; use the commands above rather than installing the project as a package.
+
+The dashboard requires historical market data. The explicit environment variable permits a fresh retrieval via yfinance if the private benchmark snapshot is absent. Fresh data can differ from the archived benchmark. Respect the data provider's terms and any applicable redistribution restrictions. The custom multi-asset and crisis replay engines retrieve their own historical data.
+
+Run the result-generation scripts before launching the dashboard: the convergence display requires its CSV. The public edition contains no archived CSV outputs. The fresh-download path is optional and should only be used if authorized by the provider. The commands have not been verified in a clean runtime.
+
+## Tests
+
+```bash
+python -m unittest test_axiom test_advanced_axiom test_integration_axiom -v
+```
+
+The original Replit run reported 32/32 tests passing. The source files in this package have passed Python syntax compilation; a full test rerun in this packaging environment was not possible because several dependencies are unavailable. Unit tests are not evidence of financial model validity.
+
+## Repository layout
+
+| File | Purpose |
+|---|---|
+| `dashboard.py` | Main Streamlit interface and HTML export |
+| `market_data.py` | Benchmark download, private snapshot and integrity checks |
+| `garch_engine.py`, `garch_simulation.py`, `garch_student_engine.py` | Conditional volatility estimation and simulation |
+| `risk_metrics.py` | Portfolio risk metrics |
+| `advanced_backtest.py` | Rolling VaR backtests and statistical tests |
+| `convergence_engine.py` | Repeated-seed numerical stability diagnostics |
+| `uncertainty_engine.py` | Moving-block bootstrap intervals |
+| `crisis_replay.py` | Historical portfolio replay and drawdown |
+| `multi_asset_engine.py`, `multi_asset_dashboard.py` | Custom portfolio construction and audit |
+| `test_*.py` | Automated tests |
+
+## Reproducibility and limitations
+
+The private master backup contains the original frozen 2021–2025 benchmark prices, returns, retrieval metadata and SHA-256 checksums. The two dataset hashes were independently verified during packaging. The raw dataset, all archived benchmark CSV outputs, private report and Replit-specific account/workflow configuration are intentionally excluded from this public source bundle. The original code is preserved byte-for-byte; the browser export may redirect to Replit authentication, although saving to the workspace was verified by the existence of a generated HTML report. That report contains the earlier two-model validation section and a general independence assumption that does not describe the GARCH models accurately. Treat the dashboard's advanced validation table as the fuller result. The HTML export does not contain every dashboard module.
+
+Axiom is an educational prototype, not a trading system, investment recommendation or production risk platform. Model calibration, regime sensitivity, transaction costs, data availability, numerical tail sampling and out-of-sample performance limit its conclusions.
+
+## Development disclosure
+
+Developed as a student research and software portfolio project with AI-assisted coding, debugging, and documentation. Review and understand the implementation before presenting it or making independent authorship claims. No open-source license is assigned; public visibility does not grant unrestricted reuse rights.
