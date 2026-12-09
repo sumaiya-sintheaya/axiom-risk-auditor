@@ -2,6 +2,42 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+def calculate_recovery_episodes(drawdown):
+    episodes = []
+    peak_pos = 0
+    trough_pos = None
+
+    for i, dd in enumerate(drawdown):
+        if dd < 0:
+            if trough_pos is None or dd < drawdown.iloc[trough_pos]:
+                trough_pos = i
+
+        else:
+            if trough_pos is not None:
+                episodes.append({
+                    "Peak": drawdown.index[peak_pos],
+                    "Trough": drawdown.index[trough_pos],
+                    "Recovery": drawdown.index[i],
+                    "Peak-to-Recovery": i - peak_pos,
+                    "Trough-to-Recovery": i - trough_pos,
+                    "Status": "Recovered",
+                })
+
+                trough_pos = None
+
+            peak_pos = i
+
+    if trough_pos is not None:
+        episodes.append({
+            "Peak": drawdown.index[peak_pos],
+            "Trough": drawdown.index[trough_pos],
+            "Recovery": None,
+            "Peak-to-Recovery": None,
+            "Trough-to-Recovery": None,
+            "Status": "Ongoing",
+        })
+
+    return episodes
 
 def run_crisis_replay():
     capital = 10000
@@ -48,7 +84,16 @@ def run_crisis_replay():
         peak = values.cummax()
 
         drawdown = (values / peak - 1) * 100
+        underwater = drawdown.iloc[1:] < 0
+        underwater_days = underwater.sum()
+        time_underwater_pct = underwater.mean() * 100
+        episodes = calculate_recovery_episodes(drawdown)
 
+        deepest_episode = min(
+            episodes,
+            key=lambda ep: drawdown.loc[ep["Trough"]],
+            default=None
+        )
         results.append(
             {
                 "Crisis": name,
@@ -57,6 +102,15 @@ def run_crisis_replay():
                 "Final Value ($)": values.iloc[-1],
                 "Total Return (%)": (values.iloc[-1] / capital - 1) * 100,
                 "Maximum Drawdown (%)": drawdown.min(),
+                "Underwater Days": int(underwater_days),
+                "Time Underwater (%)": time_underwater_pct,
+                "Drawdown Episodes": len(episodes),
+                "Peak Date": deepest_episode["Peak"] if deepest_episode else None,
+                "Trough Date": deepest_episode["Trough"] if deepest_episode else None,
+                "Recovery Date": deepest_episode["Recovery"] if deepest_episode else None,
+                "Peak-to-Recovery": deepest_episode["Peak-to-Recovery"] if deepest_episode else None,
+                "Trough-to-Recovery": deepest_episode["Trough-to-Recovery"] if deepest_episode else None,
+                "Recovery Status": deepest_episode["Status"] if deepest_episode else "No Drawdown",
                 "Worst Daily Return (%)": daily.min() * 100,
                 "Daily Volatility (%)": daily.std() * 100,
             }
@@ -83,7 +137,11 @@ if __name__ == "__main__":
 
     results, paths = run_crisis_replay()
 
-    print(results.round(2).to_string(index=False))
+    numeric_cols = results.select_dtypes(include="number").columns
+    display_results = results.copy()
+    display_results[numeric_cols] = display_results[numeric_cols].round(2)
+
+    print(display_results.to_string(index=False))
 
     results.to_csv("crisis_replay_results.csv", index=False)
 
