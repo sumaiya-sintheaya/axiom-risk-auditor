@@ -3,11 +3,26 @@ import pandas as pd
 
 from scipy.stats import norm, t, chi2
 from scipy.special import xlogy
-from garch_engine import fit_garch
-from garch_student_engine import fit_garch_student
+from backtest import validate_history
+
+
+def _validate_hits(hits, expected):
+    hits = np.asarray(hits)
+    if hits.ndim != 1 or not len(hits) or not np.isin(hits, [0, 1]).all():
+        raise ValueError("Hits must be a nonempty one-dimensional binary sequence")
+    if not np.isfinite(expected) or not 0 < expected < 1:
+        raise ValueError("Expected rate must be strictly between zero and one")
+    return hits.astype(int)
+
+
+def _verdict(p):
+    if not np.isfinite(p):
+        return "NOT EVALUABLE"
+    return "REJECTED" if p < 0.05 else "NOT REJECTED"
 
 
 def kupiec_test(hits, expected):
+    hits = _validate_hits(hits, expected)
     n = len(hits)
     breaches = np.sum(hits)
     observed = breaches / n
@@ -22,7 +37,14 @@ def kupiec_test(hits, expected):
 
 
 def christoffersen_test(hits, expected):
-    hits = np.asarray(hits, dtype=int)
+    """Transition likelihoods conditional on the first hit.
+
+    Return NaN when a previous-state row is absent; the regular asymptotic
+    independence and conditional coverage tests are not reported in that case.
+    """
+    hits = _validate_hits(hits, expected)
+    if len(hits) < 2:
+        return np.nan, np.nan
 
     previous = hits[:-1]
     current = hits[1:]
@@ -54,17 +76,28 @@ def christoffersen_test(hits, expected):
     return chi2.sf(lr_ind, 1), chi2.sf(lr_cc, 2)
 
 
-def run_backtest(historical, window=252):
-    historical = np.asarray(historical, dtype=float)
+def run_backtest(historical, window=252, *, return_forecasts=False):
+    """One-day rolling forecasts; input returns must be chronological.
 
-    if len(historical) <= window:
-        raise ValueError("Insufficient historical data")
+    The original summary is returned by default. Set return_forecasts=True
+    for (summary, forecast diagnostics). Thresholds and realized losses are
+    decimal returns, not dollars. Nonconverged GARCH fits are reported, not
+    silently omitted; their model verdicts are marked unreliable.
+    """
+    from garch_engine import fit_garch
+    from garch_student_engine import fit_garch_student
+
+    dates = historical.index if isinstance(historical, pd.Series) else None
+    historical = validate_history(historical, window)
 
     levels = [95, 99]
 
     models = ["Normal", "Historical", "Student-t", "GARCH", "GARCH Student-t"]
 
     hits = {(name, level): [] for name in models for level in levels}
+
+    diagnostics = []
+    nonconverged = {name: 0 for name in models}
 
     for i in range(window, len(historical)):
         past = historical[i - window : i]
@@ -90,6 +123,16 @@ def run_backtest(historical, window=252):
 
         nu = float(student_fit.params["nu"])
 
+        if not np.isfinite([garch_mu, garch_sigma, student_mu, student_sigma, nu]).all() or nu <= 2:
+            raise ValueError(f"Invalid GARCH forecast at observation {i}")
+        if garch_sigma < 0 or student_sigma < 0:
+            raise ValueError(f"Negative GARCH volatility at observation {i}")
+        flags = {
+            "GARCH": int(fitted.convergence_flag),
+            "GARCH Student-t": int(student_fit.convergence_flag),
+        }
+        for name, flag in flags.items():
+            nonconverged[name] += int(flag != 0)
         student_scale = np.sqrt((nu - 2) / nu)
         for level in levels:
             probability = level / 100
@@ -97,7 +140,7 @@ def run_backtest(historical, window=252):
 
             thresholds = {
                 "Normal": z * sigma - mu,
-                "Historical": np.percentile(-past, level),
+                "Historical": np.percentile(-past, level, method="linear"),
                 "Student-t": sigma * np.sqrt(3 / 5) * t.ppf(probability, df=5) - mu,
                 "GARCH": z * garch_sigma - garch_mu,
                 "GARCH Student-t": student_sigma
@@ -107,7 +150,23 @@ def run_backtest(historical, window=252):
             }
 
             for name, threshold in thresholds.items():
-                hits[(name, level)].append(int(actual_loss > threshold))
+                if not np.isfinite(threshold):
+                    raise ValueError(f"Nonfinite VaR for {name} at observation {i}")
+                breach = int(actual_loss > threshold)
+                hits[(name, level)].append(breach)
+                if return_forecasts:
+                    diagnostics.append({
+                        "Observation": i,
+                        "Date": dates[i] if dates is not None else None,
+                        "Training Start": dates[i-window] if dates is not None else i-window,
+                        "Training End": dates[i-1] if dates is not None else i-1,
+                        "Model": name,
+                        "Confidence": level,
+                        "VaR (return)": threshold,
+                        "Actual Loss (return)": actual_loss,
+                        "Breach": breach,
+                        "GARCH Convergence Flag": flags.get(name),
+                    })
 
         if (i - window + 1) % 100 == 0:
             print(f"Completed {i - window + 1} forecasts")
@@ -134,24 +193,31 @@ def run_backtest(historical, window=252):
                     "P-value": p,
                     "Independence P-value": p_ind,
                     "Conditional Coverage P-value": p_cc,
-                    "Verdict": ("REJECTED" if p < 0.05 else "NOT REJECTED"),
+                    "Verdict": _verdict(p) if not nonconverged[name] else "UNRELIABLE FIT",
+                    "Independence Verdict": _verdict(p_ind) if not nonconverged[name] else "UNRELIABLE FIT",
+                    "Conditional Coverage Verdict": _verdict(p_cc) if not nonconverged[name] else "UNRELIABLE FIT",
+                    "Nonconverged Forecasts": nonconverged[name],
                 }
             )
 
-    return pd.DataFrame(results)
+    summary = pd.DataFrame(results)
+    if return_forecasts:
+        return summary, pd.DataFrame(diagnostics)
+    return summary
 
 
 if __name__ == "__main__":
     from market_data import returns
 
-    historical = returns.sort_index()[["SPY", "QQQ"]].to_numpy() @ np.array([0.5, 0.5])
+    historical = returns.sort_index()[["SPY", "QQQ"]] @ np.array([0.5, 0.5])
 
     print("\n--- AXIOM ADVANCED BACKTEST ---")
 
-    results = run_backtest(historical)
+    results, forecasts = run_backtest(historical, return_forecasts=True)
 
     print(results.to_string(index=False))
 
     results.to_csv("advanced_backtest_results.csv", index=False)
 
-    print("\nBacktest results saved successfully.")
+    forecasts.to_csv("advanced_backtest_forecasts.csv", index=False)
+    print("\nBacktest results and forecast diagnostics saved successfully.")

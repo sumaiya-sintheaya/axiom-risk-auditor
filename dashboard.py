@@ -453,7 +453,13 @@ try:
 
     crisis_paths = pd.read_csv("crisis_replay_paths.csv", parse_dates=["Date"])
 
-    st.dataframe(crisis_results.round(2), hide_index=True)
+    crisis_display = crisis_results.rename(columns={
+        "Recovery Date": "Crisis-window Recovery Date",
+        "Recovery Status": "Crisis-window Recovery Status",
+        "Peak-to-Recovery": "Crisis-window Peak-to-Recovery",
+        "Trough-to-Recovery": "Crisis-window Trough-to-Recovery",
+    })
+    st.dataframe(crisis_display.round(2), hide_index=True)
 
     selected_crisis = st.selectbox(
         "Select historical crisis", crisis_results["Crisis"].tolist()
@@ -470,6 +476,56 @@ try:
     a.metric("Final portfolio value", f"${selected_result['Final Value ($)']:,.2f}")
 
     b.metric("Maximum drawdown", f"{selected_result['Maximum Drawdown (%)']:.2f}%")
+
+    recovery_columns = [
+        "Underwater Days", "Time Underwater (%)",
+        "Follow-up Recovery Date", "Follow-up Peak-to-Recovery",
+        "Follow-up Crisis Trough-to-Recovery", "Elapsed Since Peak",
+        "Follow-up Status",
+    ]
+
+    if set(recovery_columns).issubset(crisis_results.columns):
+        st.subheader("Recovery Intelligence")
+
+        def format_intervals(value):
+            return "N/A" if pd.isna(value) else f"{int(value):,}"
+
+        c, d, e = st.columns(3)
+        c.metric("Underwater trading days", int(selected_result["Underwater Days"]))
+        d.metric("Time underwater", f"{selected_result['Time Underwater (%)']:.2f}%")
+        e.metric("Peak-to-recovery", format_intervals(selected_result["Follow-up Peak-to-Recovery"]))
+
+        f, g = st.columns(2)
+        f.metric("Crisis trough-to-recovery", format_intervals(selected_result["Follow-up Crisis Trough-to-Recovery"]))
+        g.metric("Peak to recovery / last observation", format_intervals(selected_result["Elapsed Since Peak"]))
+
+        recovery_date = selected_result["Follow-up Recovery Date"]
+        st.write("Recovery date:", "N/A" if pd.isna(recovery_date) else str(recovery_date))
+        st.write("Recovery status:", selected_result["Follow-up Status"])
+
+        recovered = crisis_results.dropna(subset=["Follow-up Peak-to-Recovery"])
+        if not recovered.empty:
+            recovery_chart = (
+                alt.Chart(recovered)
+                .mark_bar(color="#C5A572")
+                .encode(
+                    y=alt.Y("Crisis:N", sort="-x", title=None, axis=alt.Axis(labelLimit=250)),
+                    x=alt.X("Follow-up Peak-to-Recovery:Q", title="Trading intervals"),
+                    tooltip=["Crisis:N", "Follow-up Peak-to-Recovery:Q", "Follow-up Recovery Date:N"],
+                )
+                .properties(height=180)
+            )
+            st.altair_chart(recovery_chart, width="stretch")
+
+        st.caption(
+            "Time underwater refers to the original crisis window. "
+            "Recovery durations count trading observation intervals. "
+            "The trough is the crisis-window trough, not necessarily "
+            "the lowest point of the extended recovery path. "
+            "The comparison excludes unrecovered episodes."
+        )
+    else:
+        st.warning("Regenerate crisis replay CSV files to enable recovery analytics.")
 
     value_chart = (
         alt.Chart(selected_path)
@@ -495,9 +551,40 @@ try:
             tooltip=["Date:T", alt.Tooltip("Drawdown (%):Q", format=".2f")],
         )
         .properties(height=250)
+        .interactive()
     )
 
     st.altair_chart(drawdown_chart, width="stretch")
+
+    st.subheader("Extended Recovery Trajectory")
+    try:
+        full_recovery = pd.read_csv("crisis_recovery_paths.csv", parse_dates=["Date"])
+        episode_path = full_recovery[full_recovery["Crisis"] == selected_crisis]
+        if episode_path.empty:
+            st.info("No drawdown episode to display for this crisis.")
+        else:
+            episode_path = episode_path.sort_values("Date")
+            base = alt.Chart(episode_path).encode(x=alt.X("Date:T", title="Date"))
+            trajectory = base.mark_line(color="#C5A572", strokeWidth=3).encode(
+                y=alt.Y("Portfolio Value ($):Q", title="Portfolio value ($)", scale=alt.Scale(zero=False)),
+                tooltip=["Date:T", "Phase:N", alt.Tooltip("Portfolio Value ($):Q", format="$,.2f"),
+                         alt.Tooltip("Return from Episode Peak (%):Q", format=".2f")],
+            )
+            peak_line = base.mark_line(color="#94A3B8", strokeDash=[6, 4]).encode(
+                y=alt.Y("Episode Peak ($):Q", title="Portfolio value ($)", scale=alt.Scale(zero=False))
+            )
+            layers = trajectory + peak_line
+            if (episode_path["Phase"] == "Post-crisis").any():
+                cutoff = pd.DataFrame({"Date": [selected_path["Date"].max()]})
+                cutoff_rule = alt.Chart(cutoff).mark_rule(color="#B85C65", strokeDash=[4, 4]).encode(x="Date:T")
+                layers = layers + cutoff_rule
+            st.altair_chart(layers.properties(height=320).interactive(), width="stretch")
+            st.caption("Gold: portfolio trajectory. Grey dashed: original episode peak. "
+                       "Red dashed: crisis cutoff, when the recovery extends beyond it. "
+                       "The path ends at recovery or the last available observation; "
+                       "original crisis metrics are unchanged.")
+    except FileNotFoundError:
+        st.warning("Run crisis_replay.py to generate extended recovery trajectories.")
 
     st.caption(
         "Historical benchmark: $10,000, "
