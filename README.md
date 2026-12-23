@@ -94,3 +94,57 @@ Verified December 23, 2026:
 157 automated tests passed in Replit.
 Full dashboard smoke test passed.
 Private benchmark data remain excluded from GitHub.
+
+
+## Market Regime and Volatility Diagnostics
+
+AXIOM includes causal historical volatility regime
+classification and regime-specific forecast evaluation.
+
+Capabilities:
+
+- Rolling 20-day annualized volatility.
+- Adaptive 126-day historical calibration thresholds.
+- Low, normal and high volatility classifications.
+- Strict prevention of look-ahead bias.
+- Regime-specific VaR coverage and forecast scoring.
+- GARCH convergence and sparse-sample warnings.
+- Return, squared-return and absolute-return autocorrelation.
+- Ljung-Box diagnostics with Holm multiple-testing correction.
+- Historical date and realized-loss alignment verification.
+- Integrated Market regimes dashboard tab.
+
+Historical benchmark findings:
+
+The preserved 50/50 SPY-QQQ benchmark contains 1,254
+historical observations and 1,002 forecast observations
+per model and confidence level.
+
+The forecast sample contains 422 low-volatility,
+228 normal-volatility and 352 high-volatility observations.
+
+At 99% confidence, observed high-volatility VaR breach
+rates include:
+
+- Normal: 6.5341%.
+- Historical: 5.3977%.
+- Student-t: 4.2614%.
+- GARCH Student-t: 1.9886%.
+
+The nominal expected breach rate is 1%.
+
+Squared and absolute returns exhibit statistically
+significant serial dependence at diagnostic lags of
+5, 10 and 20 after Holm correction.
+
+These findings are sample-specific. Regime-specific
+comparisons are descriptive and do not establish
+statistical superiority. Volatility dependence does
+not establish the validity of a particular GARCH model.
+
+Historical regime analysis requires the aligned
+benchmark snapshot and forecast records. Private
+historical data is not included in the public repository.
+
+Validation milestone: 204 automated tests passed,
+including historical alignment and look-ahead bias tests.

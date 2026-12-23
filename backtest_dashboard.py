@@ -5,12 +5,13 @@ import numpy as np
 def render_backtest_validation(summary, forecasts=None):
     st.subheader("Advanced Statistical Validation")
 
-    var_tab, es_tab, history_tab, performance_tab = st.tabs(
+    var_tab, es_tab, history_tab, performance_tab, regime_tab = st.tabs(
         [
             "VaR coverage",
             "ES calibration",
             "Forecast history",
             "Forecast performance",
+            "Market regimes",
         ]
     )
 
@@ -126,6 +127,12 @@ def render_backtest_validation(summary, forecasts=None):
         from forecast_performance_dashboard import render_forecast_performance
 
         render_forecast_performance(forecasts)
+
+    with regime_tab:
+        from regime_dashboard import render_market_regimes
+
+        render_market_regimes(forecasts)
+
 
 
 if __name__ == "__main__":
