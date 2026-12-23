@@ -3,7 +3,13 @@ import pandas as pd
 
 from scipy.stats import norm, t, chi2, binomtest
 from scipy.special import xlogy
+from es_calibration import es_calibration_test
 from backtest import validate_history
+from tail_forecasts import (
+    normal_expected_shortfall,
+    student_t_expected_shortfall,
+    historical_expected_shortfall,
+)
 
 
 def _validate_hits(hits, expected):
@@ -19,7 +25,6 @@ def _verdict(p):
     if not np.isfinite(p):
         return "NOT EVALUABLE"
     return "REJECTED" if p < 0.05 else "NOT REJECTED"
-
 
 
 def exact_coverage_diagnostics(hits, expected, reliable=True):
@@ -58,9 +63,7 @@ def exact_coverage_diagnostics(hits, expected, reliable=True):
         "Transitions 10": int(transitions[2]),
         "Transitions 11": int(transitions[3]),
         "Exact Coverage Verdict": (
-            _verdict(result.pvalue)
-            if reliable
-            else "UNRELIABLE FIT"
+            _verdict(result.pvalue) if reliable else "UNRELIABLE FIT"
         ),
     }
 
@@ -139,6 +142,9 @@ def run_backtest(historical, window=252, *, return_forecasts=False):
     models = ["Normal", "Historical", "Student-t", "GARCH", "GARCH Student-t"]
 
     hits = {(name, level): [] for name in models for level in levels}
+    es_values = {key: [] for key in hits}
+
+    es_residuals = {key: [] for key in hits}
 
     diagnostics = []
     nonconverged = {name: 0 for name in models}
@@ -167,7 +173,12 @@ def run_backtest(historical, window=252, *, return_forecasts=False):
 
         nu = float(student_fit.params["nu"])
 
-        if not np.isfinite([garch_mu, garch_sigma, student_mu, student_sigma, nu]).all() or nu <= 2:
+        if (
+            not np.isfinite(
+                [garch_mu, garch_sigma, student_mu, student_sigma, nu]
+            ).all()
+            or nu <= 2
+        ):
             raise ValueError(f"Invalid GARCH forecast at observation {i}")
         if garch_sigma < 0 or student_sigma < 0:
             raise ValueError(f"Negative GARCH volatility at observation {i}")
@@ -192,25 +203,55 @@ def run_backtest(historical, window=252, *, return_forecasts=False):
                 * t.ppf(probability, df=nu)
                 - student_mu,
             }
-
+            tail_estimates = {
+                "Normal": normal_expected_shortfall(mu, sigma, level),
+                "Historical": historical_expected_shortfall(past, level),
+                "Student-t": student_t_expected_shortfall(mu, sigma, 5, level),
+                "GARCH": normal_expected_shortfall(garch_mu, garch_sigma, level),
+                "GARCH Student-t": student_t_expected_shortfall(
+                    student_mu, student_sigma, nu, level
+                ),
+            }
             for name, threshold in thresholds.items():
                 if not np.isfinite(threshold):
                     raise ValueError(f"Nonfinite VaR for {name} at observation {i}")
+                es = tail_estimates[name]
+
+                if not np.isfinite(es):
+                    raise ValueError(f"Nonfinite ES for {name} at observation {i}")
                 breach = int(actual_loss > threshold)
                 hits[(name, level)].append(breach)
+                alpha = (100 - level) / 100
+
+                residual = threshold + max(actual_loss - threshold, 0) / alpha - es
+
+                if not np.isfinite(residual):
+                    raise ValueError("Nonfinite ES calibration residual")
+
+                es_values[(name, level)].append(es)
+                es_residuals[(name, level)].append(residual)
+
                 if return_forecasts:
-                    diagnostics.append({
-                        "Observation": i,
-                        "Date": dates[i] if dates is not None else None,
-                        "Training Start": dates[i-window] if dates is not None else i-window,
-                        "Training End": dates[i-1] if dates is not None else i-1,
-                        "Model": name,
-                        "Confidence": level,
-                        "VaR (return)": threshold,
-                        "Actual Loss (return)": actual_loss,
-                        "Breach": breach,
-                        "GARCH Convergence Flag": flags.get(name),
-                    })
+                    diagnostics.append(
+                        {
+                            "Observation": i,
+                            "Date": dates[i] if dates is not None else None,
+                            "Training Start": dates[i - window]
+                            if dates is not None
+                            else i - window,
+                            "Training End": dates[i - 1]
+                            if dates is not None
+                            else i - 1,
+                            "Model": name,
+                            "Confidence": level,
+                            "VaR (return)": threshold,
+                            "ES (return)": es,
+                            "ES Calibration Residual (return)": residual,
+                            "Actual Loss (return)": actual_loss,
+                            "Breach": breach,
+                            "GARCH Convergence Flag": flags.get(name),
+                        }
+                    )
 
         if (i - window + 1) % 100 == 0:
             print(f"Completed {i - window + 1} forecasts")
@@ -237,16 +278,33 @@ def run_backtest(historical, window=252, *, return_forecasts=False):
                     "P-value": p,
                     "Independence P-value": p_ind,
                     "Conditional Coverage P-value": p_cc,
-                    "Verdict": _verdict(p) if not nonconverged[name] else "UNRELIABLE FIT",
-                    "Independence Verdict": _verdict(p_ind) if not nonconverged[name] else "UNRELIABLE FIT",
-                    "Conditional Coverage Verdict": _verdict(p_cc) if not nonconverged[name] else "UNRELIABLE FIT",
+                    "Verdict": _verdict(p)
+                    if not nonconverged[name]
+                    else "UNRELIABLE FIT",
+                    "Independence Verdict": _verdict(p_ind)
+                    if not nonconverged[name]
+                    else "UNRELIABLE FIT",
+                    "Conditional Coverage Verdict": _verdict(p_cc)
+                    if not nonconverged[name]
+                    else "UNRELIABLE FIT",
                     "Nonconverged Forecasts": nonconverged[name],
+                    "Mean ES (return)": np.mean(es_values[(name, level)]),
+                    "Mean ES Calibration Residual (return)": np.mean(
+                        es_residuals[(name, level)]
+                    ),
+                    "ES Diagnostic Status": (
+                        "UNRELIABLE FIT" if nonconverged[name] else "DESCRIPTIVE ONLY"
+                    ),
+                    **es_calibration_test(
+                        es_residuals[(name, level)],
+                        confidence=level,
+                        reliable=not nonconverged[name],
+                    ),
                     **exact_coverage_diagnostics(
                         violations,
                         expected,
                         reliable=not nonconverged[name],
                     ),
-
                 }
             )
 

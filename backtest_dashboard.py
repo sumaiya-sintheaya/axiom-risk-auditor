@@ -1,0 +1,152 @@
+import streamlit as st
+import numpy as np
+
+
+def render_backtest_validation(summary, forecasts=None):
+    st.subheader("Advanced Statistical Validation")
+
+    var_tab, es_tab, history_tab = st.tabs(
+        [
+            "VaR coverage",
+            "ES calibration",
+            "Forecast history",
+        ]
+    )
+
+    with var_tab:
+        columns = [
+            "Model",
+            "Confidence",
+            "Observations",
+            "Breaches",
+            "Expected (%)",
+            "Observed (%)",
+            "P-value",
+            "Verdict",
+            "Exact Coverage P-value",
+            "Exact Coverage Verdict",
+            "Independence Verdict",
+            "Conditional Coverage Verdict",
+        ]
+
+        available = [col for col in columns if col in summary.columns]
+
+        st.dataframe(
+            summary[available],
+            hide_index=True,
+        )
+
+    with es_tab:
+        if "Mean ES (return)" not in summary.columns:
+            st.info("Regenerate backtest results to enable ES diagnostics.")
+        else:
+            columns = [
+                "Model",
+                "Confidence",
+                "Observations",
+                "Mean ES (return)",
+                "Mean ES Calibration Residual (return)",
+                "ES HAC Std Error (return)",
+                "ES HAC P-value",
+                "ES HAC CI Lower (return)",
+                "ES HAC CI Upper (return)",
+                "ES HAC Verdict",
+                "ES HAC Note",
+            ]
+
+            available = [col for col in columns if col in summary.columns]
+
+            st.dataframe(
+                summary[available],
+                hide_index=True,
+            )
+
+            st.caption(
+                "Losses and residuals are expressed as decimal returns. "
+                "HAC inference is asymptotic. "
+                "Non-rejection does not establish model validity."
+            )
+
+    with history_tab:
+        required = {
+            "Model",
+            "Confidence",
+            "Observation",
+            "Actual Loss (return)",
+            "VaR (return)",
+            "ES (return)",
+        }
+
+        if (
+            forecasts is None
+            or forecasts.empty
+            or not required.issubset(forecasts.columns)
+        ):
+            st.info("Forecast history is unavailable.")
+        else:
+            model = st.selectbox(
+                "Model",
+                forecasts["Model"].unique(),
+                key="validation_model",
+            )
+
+            confidence = st.selectbox(
+                "Confidence (%)",
+                sorted(forecasts["Confidence"].unique()),
+                key="validation_confidence",
+            )
+
+            selected = forecasts[
+                (forecasts["Model"] == model) & (forecasts["Confidence"] == confidence)
+            ].sort_values("Observation")
+
+            chart = (
+                selected.set_index("Observation")[
+                    [
+                        "Actual Loss (return)",
+                        "VaR (return)",
+                        "ES (return)",
+                    ]
+                ]
+                * 100
+            )
+
+            st.line_chart(
+                chart.rename(
+                    columns={
+                        "Actual Loss (return)": "Actual loss (%)",
+                        "VaR (return)": "VaR (%)",
+                        "ES (return)": "ES (%)",
+                    }
+                )
+            )
+
+
+if __name__ == "__main__":
+    from advanced_backtest import run_backtest
+
+    st.set_page_config(
+        page_title="Axiom Validation Laboratory",
+        layout="wide",
+    )
+
+    st.title("AXIOM — Validation Laboratory")
+
+    st.warning("Synthetic demonstration data. Not historical market results.")
+
+    @st.cache_data
+    def demo_backtest():
+        rng = np.random.default_rng(42)
+
+        returns = rng.normal(0.0003, 0.01, 472)
+
+        return run_backtest(
+            returns,
+            window=252,
+            return_forecasts=True,
+        )
+
+    with st.spinner("Generating rolling model forecasts..."):
+        summary, forecasts = demo_backtest()
+
+    render_backtest_validation(summary, forecasts)
