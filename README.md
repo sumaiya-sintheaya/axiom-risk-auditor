@@ -74,3 +74,23 @@ Axiom is an educational prototype, not a trading system, investment recommendati
 ## Development disclosure
 
 Developed as a student research and software portfolio project with AI-assisted coding, debugging, and documentation. Review and understand the implementation before presenting it or making independent authorship claims. No open-source license is assigned; public visibility does not grant unrestricted reuse rights.
+
+
+## v0.4.0 development progress
+
+- Rolling VaR and ES forecasting.
+- Exact coverage and HAC calibration diagnostics.
+- Quantile and FZ0 forecast scoring.
+- Paired HAC tests with Holm-adjusted p-values.
+- Integrated forecast performance dashboard.
+
+FZ0 requires ES >= VaR > 0.
+Rankings are descriptive; inference is asymptotic.
+
+Methodology: Patton, Ziegel and Chen (2019),
+Journal of Econometrics.
+
+Verified December 23, 2026:
+157 automated tests passed in Replit.
+Full dashboard smoke test passed.
+Private benchmark data remain excluded from GitHub.
