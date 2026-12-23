@@ -148,3 +148,60 @@ historical data is not included in the public repository.
 
 Validation milestone: 204 automated tests passed,
 including historical alignment and look-ahead bias tests.
+
+### Market Regime Sensitivity and Ranking Robustness
+
+AXIOM evaluates the sensitivity of regime-specific risk
+forecasts across nine predefined configurations:
+
+- Volatility windows: 10, 20 and 40 trading days.
+- Calibration windows: 63, 126 and 252 trading days.
+- Common evaluation sample: 962 trading observations.
+- Regime assignments: 8,658.
+- Sensitivity result records: 270.
+- Model ranking records: 540.
+
+All configurations use an identical evaluation period
+to reduce sample-selection effects.
+
+#### Historical Benchmark Findings
+
+At 99% confidence during high-volatility conditions,
+GARCH Student-t achieved:
+
+- First place under quantile scoring in all nine configurations.
+- First place under joint FZ0 scoring in all nine configurations.
+- Observed VaR breach rates between 0.9464% and 1.9231%.
+- Mean absolute coverage gap of 0.3673 percentage points.
+
+Gaussian GARCH consistently ranked second under both
+scoring methods.
+
+These findings demonstrate descriptive robustness across
+the tested regime definitions, not statistical superiority
+or guaranteed future performance.
+
+#### Research Reproducibility
+
+The research manifest records SHA-256 input fingerprints,
+experiment parameters, portfolio weights, software
+versions and methodological limitations.
+
+Private historical market data is not embedded in the
+manifest.
+
+#### Validation and Limitations
+
+- Rankings require complete, eligible model comparisons.
+- Tied first-place rankings receive fractional credit.
+- Unreliable fits are excluded from relevant comparisons.
+- Configurations share historical observations and are
+  not independent experiments.
+- Sensitivity analysis changes regime definitions without
+  refitting the underlying forecasting models.
+- Independent reproduction requires access to the
+  historical benchmark and forecast records.
+
+Session 7 validation: 238 automated tests passed.
+All six statistical validation dashboard tabs verified.
+Original dashboard identity preserved.
