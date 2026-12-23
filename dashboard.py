@@ -8,7 +8,7 @@ from risk_metrics import calculate_risk
 st.set_page_config(page_title="Axiom Risk Auditor", page_icon="📊", layout="wide")
 
 st.title("AXIOM RISK AUDITOR")
-st.caption("Quantitative Financial Risk Intelligence | v0.3.0")
+st.caption("Quantitative Financial Risk Intelligence | v0.4.0")
 
 
 @st.cache_data

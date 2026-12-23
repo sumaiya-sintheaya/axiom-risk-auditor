@@ -1,6 +1,6 @@
 # Axiom Risk Auditor
 
-**v0.3.0 — educational quantitative finance research prototype**
+**v0.4.0 — educational quantitative finance research prototype**
 
 Axiom compares portfolio risk forecasts across distributional assumptions and dynamic volatility models. Its Streamlit interface supports portfolio configuration, simulated terminal-value distributions, comparative tail-risk metrics, statistical backtesting, convergence diagnostics, uncertainty intervals, historical crisis replay, correlation stress testing and custom long-only multi-asset portfolios.
 
