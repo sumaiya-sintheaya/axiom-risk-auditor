@@ -18,3 +18,9 @@ advanced_backtest_results.csv
 convergence_results.csv
 uncertainty_results.csv
 crisis_replay_results.csv
+
+# Private generated analysis outputs
+advanced_backtest_forecasts.csv
+crisis_recovery_paths.csv
+
+/axiom-private-restore/

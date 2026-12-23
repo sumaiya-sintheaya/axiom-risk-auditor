@@ -126,11 +126,11 @@ if __name__ == "__main__":
     from advanced_backtest import run_backtest
 
     st.set_page_config(
-        page_title="Axiom Validation Laboratory",
+        page_title="Axiom Risk Auditor",
         layout="wide",
     )
 
-    st.title("AXIOM — Validation Laboratory")
+    st.title("AXIOM RISK AUDITOR")
 
     st.warning("Synthetic demonstration data. Not historical market results.")
 

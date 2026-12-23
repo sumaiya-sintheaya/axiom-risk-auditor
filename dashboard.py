@@ -300,34 +300,52 @@ st.info(
     "stated confidence level."
 )
 st.divider()
-st.subheader("Advanced Statistical Validation")
+from backtest_dashboard import render_backtest_validation
 
 try:
-    advanced_results = pd.read_csv("advanced_backtest_results.csv")
-
-    st.dataframe(
-        advanced_results.rename(columns={"Verdict": "Kupiec Verdict"}), hide_index=True
+    advanced_results = pd.read_csv(
+        "advanced_backtest_results.csv"
     )
+
+    try:
+        advanced_forecasts = pd.read_csv(
+            "advanced_backtest_forecasts.csv"
+        )
+    except FileNotFoundError:
+        advanced_forecasts = None
+
+    render_backtest_validation(
+        advanced_results, advanced_forecasts
+    )
+
+    with st.expander("Complete statistical results"):
+        st.dataframe(
+            advanced_results.rename(
+                columns={"Verdict": "Kupiec Verdict"}
+            ),
+            hide_index=True,
+        )
 
     st.caption(
         "Benchmark portfolio: 50% SPY / 50% QQQ. "
-        "1,002 out-of-sample forecasts. "
-        "252-day rolling estimation window. "
-        "Statistical significance: 5%."
+        "252-day rolling estimation window."
     )
 
     st.info(
         "Kupiec tests breach frequency. "
         "Christoffersen tests breach independence "
         "and conditional coverage. "
+        "ES diagnostics assess joint VaR-ES calibration. "
         "Not rejected does not prove model validity."
     )
 
 except FileNotFoundError:
-    st.warning("Run advanced_backtest.py to generate results.")
+    st.subheader("Advanced Statistical Validation")
+    st.warning(
+        "Run advanced_backtest.py to generate results."
+    )
 
 st.divider()
-
 
 st.subheader("Monte Carlo Convergence Diagnostics")
 
