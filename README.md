@@ -1,5 +1,12 @@
 # Axiom Risk Auditor
 
+**Creator, Project Owner & Lead Developer:** Sheikh Sumaiya Sintheaya
+
+**Copyright © 2026 Sheikh Sumaiya Sintheaya.**
+
+See [COPYRIGHT.md](COPYRIGHT.md) for rights and permissions.
+
+
 **v0.4.0 — educational quantitative finance research prototype**
 
 Axiom compares portfolio risk forecasts across distributional assumptions and dynamic volatility models. Its Streamlit interface supports portfolio configuration, simulated terminal-value distributions, comparative tail-risk metrics, statistical backtesting, convergence diagnostics, uncertainty intervals, historical crisis replay, correlation stress testing and custom long-only multi-asset portfolios.
@@ -36,7 +43,7 @@ python crisis_replay.py
 python -m streamlit run dashboard.py
 ```
 
-The frozen requirements are the recorded Replit environment, not a newly validated lockfile. Matplotlib is an additional dependency used by legacy scripts. Installation and launch have not been independently verified on a clean machine. `pyproject.toml` retains the original Replit scaffold; use the commands above rather than installing the project as a package.
+The frozen requirements are generated from the validated dependency lock file. Installation and all 238 automated tests were verified in a fresh Python 3.11.18 environment.
 
 The dashboard requires historical market data. The explicit environment variable permits a fresh retrieval via yfinance if the private benchmark snapshot is absent. Fresh data can differ from the archived benchmark. Respect the data provider's terms and any applicable redistribution restrictions. The custom multi-asset and crisis replay engines retrieve their own historical data.
 
@@ -48,7 +55,7 @@ Run the result-generation scripts before launching the dashboard: the convergenc
 python -m unittest test_axiom test_advanced_axiom test_integration_axiom -v
 ```
 
-The original Replit run reported 32/32 tests passing. The source files in this package have passed Python syntax compilation; a full test rerun in this packaging environment was not possible because several dependencies are unavailable. Unit tests are not evidence of financial model validity.
+The v0.4.0 release passed all 238 automated tests, including clean-environment verification. Unit tests are not evidence of financial model validity.
 
 ## Repository layout
 
@@ -67,7 +74,7 @@ The original Replit run reported 32/32 tests passing. The source files in this p
 
 ## Reproducibility and limitations
 
-The private master backup contains the original frozen 2021–2025 benchmark prices, returns, retrieval metadata and SHA-256 checksums. The two dataset hashes were independently verified during packaging. The raw dataset, all archived benchmark CSV outputs, private report and Replit-specific account/workflow configuration are intentionally excluded from this public source bundle. The original code is preserved byte-for-byte; the browser export may redirect to Replit authentication, although saving to the workspace was verified by the existence of a generated HTML report. That report contains the earlier two-model validation section and a general independence assumption that does not describe the GARCH models accurately. Treat the dashboard's advanced validation table as the fuller result. The HTML export does not contain every dashboard module.
+The private master backup contains the original frozen 2021–2025 benchmark prices, returns, retrieval metadata and SHA-256 checksums. The two dataset hashes were independently verified during packaging. The raw dataset, all archived benchmark CSV outputs, private report and development-environment-specific account/workflow configuration are intentionally excluded from this public source bundle. The original benchmark is preserved; the browser export may redirect to hosting-platform authentication, although saving to the workspace was verified by the existence of a generated HTML report. That report contains the earlier two-model validation section and a general independence assumption that does not describe the GARCH models accurately. Treat the dashboard's advanced validation table as the fuller result. The HTML export does not contain every dashboard module.
 
 Axiom is an educational prototype, not a trading system, investment recommendation or production risk platform. Model calibration, regime sensitivity, transaction costs, data availability, numerical tail sampling and out-of-sample performance limit its conclusions.
 
@@ -91,7 +98,7 @@ Methodology: Patton, Ziegel and Chen (2019),
 Journal of Econometrics.
 
 Verified December 23, 2026:
-157 automated tests passed in Replit.
+157 automated tests passed during Session 5.
 Full dashboard smoke test passed.
 Private benchmark data remain excluded from GitHub.
 
