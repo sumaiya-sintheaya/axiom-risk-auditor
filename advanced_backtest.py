@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from scipy.stats import norm, t, chi2
+from scipy.stats import norm, t, chi2, binomtest
 from scipy.special import xlogy
 from backtest import validate_history
 
@@ -19,6 +19,50 @@ def _verdict(p):
     if not np.isfinite(p):
         return "NOT EVALUABLE"
     return "REJECTED" if p < 0.05 else "NOT REJECTED"
+
+
+
+def exact_coverage_diagnostics(hits, expected, reliable=True):
+    """Finite-sample coverage diagnostics under an IID
+    Bernoulli breach assumption.
+    """
+    hits = _validate_hits(hits, expected)
+
+    n = len(hits)
+    breaches = int(hits.sum())
+
+    result = binomtest(
+        breaches,
+        n,
+        p=expected,
+        alternative="two-sided",
+    )
+
+    interval = result.proportion_ci(
+        confidence_level=0.95,
+        method="exact",
+    )
+
+    transitions = np.bincount(
+        2 * hits[:-1] + hits[1:],
+        minlength=4,
+    )
+
+    return {
+        "Expected Breaches": n * expected,
+        "Exact Coverage P-value": float(result.pvalue),
+        "Coverage CI Lower (%)": interval.low * 100,
+        "Coverage CI Upper (%)": interval.high * 100,
+        "Transitions 00": int(transitions[0]),
+        "Transitions 01": int(transitions[1]),
+        "Transitions 10": int(transitions[2]),
+        "Transitions 11": int(transitions[3]),
+        "Exact Coverage Verdict": (
+            _verdict(result.pvalue)
+            if reliable
+            else "UNRELIABLE FIT"
+        ),
+    }
 
 
 def kupiec_test(hits, expected):
@@ -197,6 +241,12 @@ def run_backtest(historical, window=252, *, return_forecasts=False):
                     "Independence Verdict": _verdict(p_ind) if not nonconverged[name] else "UNRELIABLE FIT",
                     "Conditional Coverage Verdict": _verdict(p_cc) if not nonconverged[name] else "UNRELIABLE FIT",
                     "Nonconverged Forecasts": nonconverged[name],
+                    **exact_coverage_diagnostics(
+                        violations,
+                        expected,
+                        reliable=not nonconverged[name],
+                    ),
+
                 }
             )
 
