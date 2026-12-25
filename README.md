@@ -1,5 +1,6 @@
 ![AXIOM Risk Auditor](AXIOM_Social_Preview.jpg)
 # Axiom Risk Auditor
+[![AXIOM Automated Tests](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/workflows/tests.yml)
 
 **Creator, Project Owner & Lead Developer:** Sheikh Sumaiya Sintheaya
 
