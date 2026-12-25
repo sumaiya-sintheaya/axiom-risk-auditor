@@ -26,14 +26,12 @@ if snapshot.is_dir():
         snapshot / "historical_prices.csv",
         index_col="Date",
         parse_dates=True,
-        float_precision="round_trip",
     )
 
     returns = pd.read_csv(
         snapshot / "historical_returns.csv",
         index_col="Date",
         parse_dates=True,
-        float_precision="round_trip",
     )
 
     prices = prices[tickers]

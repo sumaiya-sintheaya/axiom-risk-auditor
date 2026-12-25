@@ -24,14 +24,20 @@ class TestMarketData(unittest.TestCase):
         self.addCleanup(mock.stop)
 
     def load(self, live="0"):
+        import runpy
+
         source = Path(__file__).resolve().with_name("market_data.py")
-        env = {
-            "__file__": str(self.root / source.name),
-            "__name__": "market_data"
-        }
+        original_resolve = Path.resolve
+        temporary_source = self.root / source.name
+
+        def resolve_path(path, *args, **kwargs):
+            if path == source:
+                return temporary_source
+            return original_resolve(path, *args, **kwargs)
 
         with patch.dict("os.environ", AXIOM_ALLOW_LIVE_DATA=live):
-            exec(compile(source.read_bytes(), str(source), "exec"), env)
+            with patch.object(Path, "resolve", resolve_path):
+                env = runpy.run_path(str(source))
 
         return env["returns"]
 
