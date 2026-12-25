@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it using the following metadata."
+title: "AXIOM Risk Auditor"
+type: software
+authors:
+  - family-names: "Sintheaya"
+    given-names: "Sheikh Sumaiya"
+version: "0.4.0"
+repository-code: "https://github.com/sumaiya-sintheaya/axiom-risk-auditor"
+abstract: "An independent quantitative financial risk research framework for portfolio risk modelling, statistical backtesting, volatility forecasting, market regime analysis and model robustness evaluation."
+keywords:
+  - Quantitative finance
+  - Financial risk management
+  - Monte Carlo simulation
+  - GARCH
+  - Value at Risk
+  - Expected Shortfall
+  - Econometrics
+  - Statistical backtesting
