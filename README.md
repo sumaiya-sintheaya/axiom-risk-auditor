@@ -1,3 +1,4 @@
+![AXIOM Risk Auditor](AXIOM_Social_Preview.jpg)
 # Axiom Risk Auditor
 
 **Creator, Project Owner & Lead Developer:** Sheikh Sumaiya Sintheaya
