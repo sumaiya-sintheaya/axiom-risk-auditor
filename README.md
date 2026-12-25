@@ -1,6 +1,7 @@
 ![AXIOM Risk Auditor](AXIOM_Social_Preview.jpg)
 # Axiom Risk Auditor
 [![AXIOM Automated Tests](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/workflows/tests.yml)
+![Statement coverage snapshot](coverage-badge.svg)
 
 **Creator, Project Owner & Lead Developer:** Sheikh Sumaiya Sintheaya
 
@@ -54,10 +55,13 @@ Run the result-generation scripts before launching the dashboard: the convergenc
 ## Tests
 
 ```bash
-python -m unittest test_axiom test_advanced_axiom test_integration_axiom -v
+uv run --locked --with coverage coverage run -m pytest -v
+uv run --locked --with coverage coverage report --show-missing
+uv run --locked --with coverage coverage json -o coverage.json
+uv run --locked --with coverage python .github/scripts/coverage_badge.py coverage.json coverage-badge.svg
 ```
 
-The v0.4.0 release passed all 238 automated tests, including clean-environment verification. Unit tests are not evidence of financial model validity.
+The SVG is a static statement-coverage snapshot generated from `coverage.json`; the read-only Actions workflow does not update it. Regenerate it with the final command above after running the tests. Unit tests are not evidence of financial model validity.
 
 ## Repository layout
 
