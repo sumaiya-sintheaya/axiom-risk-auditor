@@ -14,6 +14,19 @@ See [COPYRIGHT.md](COPYRIGHT.md) for rights and permissions.
 
 Axiom compares portfolio risk forecasts across distributional assumptions and dynamic volatility models. Its Streamlit interface supports portfolio configuration, simulated terminal-value distributions, comparative tail-risk metrics, statistical backtesting, convergence diagnostics, uncertainty intervals, historical crisis replay, correlation stress testing and custom long-only multi-asset portfolios.
 
+## Research Publications
+
+### Research Note 01 — Can a risk model pass a VaR backtest and still miss clustered losses?
+
+An investigation into the limitations of unconditional coverage testing through controlled synthetic experiments comparing Kupiec and Christoffersen statistical backtests.
+
+The study examines how the temporal concentration of VaR exceptions affects statistical test outcomes while holding the overall exception frequency constant.
+
+**Research materials:** Mathematical derivations, reproducible Python experiments, synthetic datasets, statistical results and visualizations.
+
+[Read the research note](research/01-var-clustering/) · [Reproduce the experiment](research/01-var-clustering/experiment.py) · [Join the discussion](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/discussions/4)
+
+---
 ## Models and methodology
 
 - Normal Monte Carlo and empirical historical bootstrap.
