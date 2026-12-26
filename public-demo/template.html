@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXIOM — Synthetic Risk Explorer</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1722;--surface:#142230;--panel:#182b3a;--line:#304450;--text:#f7f3e9;--muted:#aebdc4;--gold:#dec08d;--teal:#82c6b8;--red:#f6a799;--shadow:0 4px 25px #0003;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}a{color:var(--gold)}.page{max-width:1350px;margin:auto;padding:24px 32px 48px}.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.85fr);border:1px solid var(--line);background:linear-gradient(105deg,#182b3a 10%,#101a25 90%);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);min-height:170px}.hero-copy{padding:26px 30px}.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}.hero h1{margin:6px 0 4px;font-size:clamp(1.8rem,3.3vw,2.9rem);line-height:1.08;letter-spacing:-.035em}.hero p{margin:9px 0 0;color:var(--muted);max-width:60ch}.hero img{width:100%;height:100%;min-height:170px;max-height:230px;object-fit:cover;object-position:center}.notice{border-left:3px solid var(--gold);margin:20px 0 22px;padding:9px 15px;background:#dec08d0c;color:#e1d9c7;border-radius:0 8px 8px 0;font-size:.88rem}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}.controls,.panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}.controls{padding:22px;position:sticky;top:12px}.controls h2,.panel h2{font-weight:650;font-size:1.12rem;margin:0 0 6px;letter-spacing:-.015em}.small{font-size:.82rem;color:var(--muted)}label{display:block;font-size:.83rem;color:#d7e3e5;font-weight:600;margin:19px 0 7px}select,input{font:inherit;color:var(--text);width:100%;padding:10px 12px;background:#0d1824;border:1px solid #41535e;border-radius:8px}select:focus,input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.allocation{height:9px;background:#40667a;border-radius:8px;overflow:hidden;margin-top:11px}.allocation span{display:block;background:var(--gold);height:100%}.alloclegend{display:flex;justify-content:space-between;font-size:.77rem;margin-top:5px;color:var(--muted)}button{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;font:600 .85rem system-ui;padding:10px 12px;width:100%;margin-top:18px}.error{color:var(--red);font-size:.8rem;margin:8px 0 0;min-height:1em}.meta{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:.8rem;color:var(--muted)}.meta strong{color:var(--text)}.results{min-width:0;display:flex;gap:17px;flex-direction:column}.section-label{display:flex;align-items:center;justify-content:space-between;gap:8px}.section-label h2{margin:0;font-size:1.25rem}.pill{display:inline-block;border:1px solid #536756;border-radius:99px;padding:3px 9px;color:var(--teal);font-size:.73rem;white-space:nowrap}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;min-width:0}.kpi .label{color:var(--muted);font-size:.76rem;font-weight:600}.kpi strong{display:block;font-size:clamp(1.1rem,2.1vw,1.65rem);letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:4px 0 3px}.kpi:nth-child(2) strong,.kpi:nth-child(3) strong{color:var(--gold)}.panel{padding:19px 21px;min-width:0}.panel p{margin:3px 0 12px}.chart{background:#101d2a;border:1px solid #253b49;border-radius:9px;min-width:0}.chart svg{display:block;width:100%;height:auto}.chart text{font-family:system-ui,sans-serif;fill:#b5c4cd;font-size:11px}.chart .gridline{stroke:#304450;stroke-width:1}.chart .axis{stroke:#607480;stroke-width:1}.legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0;color:var(--muted);font-size:.78rem}.legend i{display:inline-block;width:15px;height:5px;border-radius:2px;vertical-align:middle;margin-right:6px}.legend .gold{background:var(--gold)}.legend .teal{background:var(--teal)}.legend .red{background:var(--red)}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:right;font-size:.85rem;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600;font-size:.75rem}th:first-child,td:first-child{text-align:left}.active-row{background:#dec08d0b}.reject{color:var(--red);font-weight:600}.keep{color:var(--teal)}.analysis-note{background:#dec08d0a;border-left:3px solid var(--gold);padding:12px 14px;margin:14px 0 0;font-size:.88rem}.research{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.research div{background:#101d2a;border:1px solid var(--line);padding:14px;border-radius:9px}.research strong{display:block;font-size:.89rem}.research p{font-size:.82rem;margin:6px 0 0;color:var(--muted)}.footer{font-size:.77rem;color:var(--muted);margin-top:25px}.footer code{overflow-wrap:anywhere}.capture-caption{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:100;max-width:80%;padding:12px 22px;border:1px solid #dec08d;color:#fff;background:#102230ee;border-radius:8px;text-align:center;font-weight:650;box-shadow:0 6px 40px #0009;font-size:1.04rem}
+@media(max-width:970px){.page{padding:18px}.grid{grid-template-columns:235px minmax(0,1fr)}.controls{padding:15px}.kpis{grid-template-columns:repeat(2,1fr)}.hero-copy{padding:24px}}
+@media(max-width:700px){.page{padding:12px}.hero{grid-template-columns:1fr}.hero img{height:130px;max-height:130px;min-height:0;object-position:center 38%}.hero-copy{padding:20px}.grid{display:block}.controls{position:static;margin-bottom:16px}.results{gap:12px}.panel{padding:13px}.research{grid-template-columns:1fr}.notice{margin:12px 0}.section-label{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="hero">
+ <div class="hero-copy"><div class="eyebrow">AXIOM Risk Auditor · public research explorer</div><h1>Portfolio risk under uncertainty</h1><p>Explore how portfolio weights, loss distributions and tail confidence change simulated risk. Powered by AXIOM's existing Python risk and backtesting functions.</p></div>
+ <img src="data:image/jpeg;base64,__AXIOM_ARTWORK__" alt="AXIOM Risk Auditor mushroom artwork">
+</header>
+<div class="notice"><strong>Synthetic data only.</strong> This offline explorer uses fictional assets and precomputed, seeded Python results. It is not the full Streamlit dashboard, a historical benchmark, or investment advice. No GARCH fits or historical crisis replay are included.</div>
+<div class="grid">
+<aside class="controls" aria-label="Scenario controls">
+ <h2>Portfolio configuration</h2><div class="small">Select an available reproducible scenario.</div>
+ <label for="capital">Initial value (CAD)</label><input type="number" id="capital" value="10000" min="100" max="1000000" step="100" inputmode="numeric"><div class="error" id="error" role="alert"></div>
+ <label for="weight">Fictional asset A allocation</label><select id="weight"><option value="0">0%</option><option value="25">25%</option><option value="50" selected>50%</option><option value="75">75%</option><option value="100">100%</option></select>
+ <div class="allocation" aria-hidden="true"><span id="fill" style="width:50%"></span></div><div class="alloclegend"><span id="alloc-a">A · 50%</span><span id="alloc-b">B · 50%</span></div>
+ <label for="horizon">Simulation horizon (trading days)</label><select id="horizon"><option value="1">1 day</option><option value="21" selected>21 days</option><option value="63">63 days</option></select>
+ <label for="confidence">Confidence</label><select id="confidence"><option value="95" selected>95%</option><option value="99">99%</option></select>
+ <label for="model">Probability model</label><select id="model"><option>Gaussian</option><option>Historical bootstrap</option><option>Student-t (df=5)</option></select>
+ <button id="reset" type="button">Reset scenario</button>
+ <div class="meta"><strong>5,000</strong> simulated paths per model<br><strong>600</strong> fictional daily returns<br><strong>252</strong> rolling estimation window<br>Seed: 90417 · non-live scenario grid</div>
+</aside>
+<section class="results" aria-label="Scenario results">
+<div class="section-label"><h2>Risk metrics</h2><span class="pill" id="selection">Gaussian · 21 days · 95%</span></div>
+<div class="kpis" aria-live="polite">
+ <div class="kpi"><div class="label">Mean terminal value</div><strong id="mean">—</strong><div class="small">Across 5,000 paths</div></div>
+ <div class="kpi"><div class="label" id="var-label">95% Value at Risk</div><strong id="var">—</strong><div class="small">Loss quantile (CAD)</div></div>
+ <div class="kpi"><div class="label">Expected Shortfall</div><strong id="es">—</strong><div class="small">Mean worst-tail loss</div></div>
+ <div class="kpi"><div class="label">Probability of loss</div><strong id="prob">—</strong><div class="small">Terminal value below initial</div></div>
+</div>
+<section class="panel" id="distribution-panel"><h2>Monte Carlo terminal-value distribution</h2><p class="small">Same bin edges for all three models in this scenario; selected model shown. VaR and ES markers are loss-implied terminal values, not additional quantiles.</p><div class="chart" id="histogram"></div><div class="legend"><span><i class="gold"></i>Selected model</span><span><i class="teal"></i>VaR threshold</span><span><i class="red"></i>ES-implied threshold</span></div></section>
+<section class="panel" id="comparison-panel"><h2>Compare probability models</h2><p class="small">Same synthetic portfolio, horizon, initial value and confidence. Historical bootstrap resamples the fictional return history.</p><div class="table-wrap"><table><thead><tr><th scope="col">Model</th><th scope="col">VaR (CAD)</th><th scope="col">ES (CAD)</th><th scope="col">Loss probability</th></tr></thead><tbody id="comparison"></tbody></table></div><div id="comparison-note" class="analysis-note"></div></section>
+<section class="panel" id="drawdown-panel"><h2>Synthetic drawdown trajectory</h2><p class="small">Realized path in the fictional calibration series, not a simulated future forecast. Shaded band: constructed high-volatility period.</p><div class="chart" id="drawdown"></div><div class="legend"><span id="maxdd"></span><span id="underwater"></span></div></section>
+<section class="panel" id="backtest-panel"><h2>Rolling one-day VaR coverage backtest</h2><p class="small">Held-out synthetic observations 253–600. Gaussian and historical quantile forecasts only, from AXIOM's basic backtest; this table is always one-day even when the simulation horizon changes.</p><div class="table-wrap"><table><thead><tr><th scope="col">Model</th><th scope="col">Forecasts</th><th scope="col">Breaches</th><th scope="col">Observed</th><th scope="col">Kupiec p</th><th scope="col">5% decision</th></tr></thead><tbody id="backtest"></tbody></table></div><div class="analysis-note" id="backtest-note"></div></section>
+<section class="panel" id="research-panel"><h2>Research interpretation</h2><p class="small">A risk estimate is conditional on the model and input assumptions; a non-rejected coverage test is not proof of forecast validity.</p><div class="research"><div><strong>01 · VaR breach clustering</strong><p>Equal breach counts can conceal different temporal concentration. First-order independence addresses a different question from unconditional coverage.</p></div><div><strong>02 · Matched-volatility tail assumptions</strong><p>At 95% confidence, Student-t analytical VaR can be lower than Gaussian VaR despite greater ES; at more extreme confidence, both can rise.</p></div></div></section>
+</section></div>
+<footer class="footer">AXIOM Risk Auditor · Created by Sheikh Sumaiya Sintheaya · Educational research prototype. Source baseline <code>eb1d9bb7c45baa54ee1881226ed746739b14e099</code>. Explorer is a staged audit candidate, not an official deployed release. Results generated with Python/NumPy/pandas; browser makes no network requests.</footer>
+</main>
+<script id="scenario-data" type="application/json">__AXIOM_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("scenario-data").textContent);
+const byId=id=>document.getElementById(id);
+const usd=new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD",currencyDisplay:"narrowSymbol",maximumFractionDigits:2});
+const dollars=x=>usd.format(x), percent=x=>x.toFixed(2)+"%";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const line=(x1,y1,x2,y2,cls)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" class="'+cls+'"/>';
+const text=(x,y,t,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+esc(t)+'</text>';
+function chartSVG(content,label){return '<svg role="img" aria-label="'+esc(label)+'" viewBox="0 0 700 252" xmlns="http://www.w3.org/2000/svg">'+content+'</svg>'}
+function histChart(h,model,m,capital){
+ const bins=h.bins.map(x=>x*capital/data.base_capital), counts=h.models[model].histogram;
+ const left=58,right=680,top=18,bottom=209;
+ const varT=capital-m.value_at_risk*capital/data.base_capital,esT=capital-m.expected_shortfall*capital/data.base_capital;
+ const lower=Math.min(bins[0],varT,esT),upper=Math.max(bins[bins.length-1],varT,esT);
+ const x=v=>left+(v-lower)/(upper-lower)*(right-left);
+ const max=Math.max(...Object.values(h.models).flatMap(a=>a.histogram)), y=v=>bottom-v/max*(bottom-top);
+ let s="";
+ for(let i=0;i<=4;i++){const v=max*i/4; s+=line(left,y(v),right,y(v),"gridline")+text(left-8,y(v)+4,Math.round(v),"end")}
+ for(let i=0;i<counts.length;i++){s+='<rect x="'+(x(bins[i])+0.4)+'" y="'+y(counts[i])+'" width="'+Math.max(0,x(bins[i+1])-x(bins[i])-0.8)+'" height="'+(bottom-y(counts[i]))+'" fill="#dec08d" opacity=".83"/>'}
+ for(const [v,c] of [[varT,"#82c6b8"],[esT,"#f6a799"]])s+='<line x1="'+x(v)+'" y1="'+top+'" x2="'+x(v)+'" y2="'+bottom+'" stroke="'+c+'" stroke-width="2.3" stroke-dasharray="5 3"/>';
+ s+=line(left,bottom,right,bottom,"axis");
+ for(let i=0;i<=4;i++){const v=lower+(upper-lower)*i/4;s+=text(x(v),bottom+18,dollars(v).split(".")[0])}
+ s+=text((left+right)/2,246,"Terminal portfolio value (CAD)");
+ return chartSVG(s,model+" distribution of "+data.n_paths+" simulated terminal values, with VaR and ES-implied thresholds.");
+}
+function drawdownChart(sc){
+ const d=sc.drawdown,left=58,right=680,top=18,bottom=209,min=Math.min(...d)*1.05;
+ const x=i=>left+i/(d.length-1)*(right-left),y=v=>top+v/min*(bottom-top);
+ let s='<rect x="'+x(301)+'" y="'+top+'" width="'+(x(390)-x(301))+'" height="'+(bottom-top)+'" fill="#dec08d" opacity=".12"/>';
+ for(let i=0;i<=4;i++){const v=min*i/4;s+=line(left,y(v),right,y(v),"gridline")+text(left-8,y(v)+4,v.toFixed(1)+"%","end")}
+ const path=d.map((v,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(v).toFixed(2)).join(" ");
+ s+='<path d="'+path+'" stroke="#82c6b8" fill="none" stroke-width="2"/>'+line(left,bottom,right,bottom,"axis");
+ for(const i of [0,150,300,450,600])s+=text(x(i),bottom+18,i);
+ s+=text((left+right)/2,246,"Fictional trading day");
+ return chartSVG(s,"Drawdown path across 600 fictional observations; maximum "+percent(sc.max_drawdown));
+}
+function render(){
+ const capital=Number(byId("capital").value);
+ if(!Number.isFinite(capital)||capital<100||capital>1000000){byId("error").textContent="Enter a value between $100 and $1,000,000. Results still show the last valid value.";byId("capital").setAttribute("aria-invalid","true");return}
+ byId("error").textContent="";byId("capital").removeAttribute("aria-invalid");
+ const weight=byId("weight").value, days=byId("horizon").value, conf=byId("confidence").value, model=byId("model").value;
+ const sc=data.scenarios[weight], h=sc.horizons[days], m=h.models[model].metrics[conf], factor=capital/data.base_capital;
+ byId("fill").style.width=weight+"%";byId("alloc-a").textContent="A · "+weight+"%";byId("alloc-b").textContent="B · "+(100-Number(weight))+"%";
+ byId("selection").textContent=model+" · "+days+" days · "+conf+"%";
+ byId("var-label").textContent=conf+"% Value at Risk";
+ for(const [id,key] of [["mean","average_value"],["var","value_at_risk"],["es","expected_shortfall"]])byId(id).textContent=dollars(m[key]*factor);
+ byId("prob").textContent=percent(m.probability_of_loss);
+ byId("histogram").innerHTML=histChart(h,model,m,capital);
+ byId("comparison").innerHTML=data.models.map(name=>{const a=h.models[name].metrics[conf];return '<tr class="'+(name===model?"active-row":"")+'"><td>'+esc(name)+'</td><td>'+dollars(a.value_at_risk*factor)+'</td><td>'+dollars(a.expected_shortfall*factor)+'</td><td>'+percent(a.probability_of_loss)+'</td></tr>'}).join("");
+ const ranked=[...data.models].sort((a,b)=>h.models[b].metrics[conf].expected_shortfall-h.models[a].metrics[conf].expected_shortfall);
+ byId("comparison-note").textContent=ranked[0]+" has the largest estimated ES in this exact simulated scenario. This is not a model-performance ranking.";
+ byId("drawdown").innerHTML=drawdownChart(sc);byId("maxdd").textContent="Maximum drawdown: "+percent(sc.max_drawdown);byId("underwater").textContent="Days below peak: "+sc.underwater_days;
+ const rows=sc.backtest.filter(r=>r.Confidence===Number(conf));
+ byId("backtest").innerHTML=rows.map(r=>'<tr><td>'+esc(r.Model)+'</td><td>'+r.Observations+'</td><td>'+r.Breaches+'</td><td>'+percent(r["Observed (%)"])+'</td><td>'+r["P-value"].toFixed(4)+'</td><td class="'+(r.Verdict==="REJECTED"?"reject":"keep")+'">'+esc(r.Verdict)+'</td></tr>').join("");
+ byId("backtest-note").textContent="Nominal breach rate: "+(100-Number(conf))+"%. Kupiec assesses unconditional coverage only. It does not establish independence or ES calibration.";
+}
+for(const id of ["capital","weight","horizon","confidence","model"])byId(id).addEventListener(id==="capital"?"input":"change",render);
+byId("reset").addEventListener("click",()=>{for(const [k,v] of Object.entries({capital:10000,weight:50,horizon:21,confidence:95,model:"Gaussian"}))byId(k).value=v;render()});
+render();
+</script>
+</body></html>

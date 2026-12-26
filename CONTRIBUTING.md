@@ -46,3 +46,10 @@ redistribute or modify the software beyond the rights
 permitted by applicable law or explicit authorization.
 
 See COPYRIGHT.md for further information.
+
+## Reproducible contributions
+
+Start with [documentation](docs/) and [public reproduction steps](docs/reproducibility.md).
+When submitting a change, identify the relevant source file, expected behavior,
+exact environment and commands, observed results, and remaining uncertainty.
+Use the PR evidence template. Do not claim a full-suite pass from a partial run.
