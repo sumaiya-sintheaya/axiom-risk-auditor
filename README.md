@@ -26,11 +26,11 @@ The hosted application runs the actual quantitative engines on seeded fictional 
 
 [Public deployment and data boundary](docs/public-deployment.md) · [Reproduction and verification evidence](docs/reproducibility.md)
 
-**[Watch the 85-second silent dashboard walkthrough](assets/demo/axiom-demo.mp4)** · [Direct MP4 download](https://raw.githubusercontent.com/sumaiya-sintheaya/axiom-risk-auditor/main/assets/demo/axiom-demo.mp4) · [Caption transcript and media details](assets/demo/README.md)
+**85-second silent dashboard walkthrough** · [Direct MP4 download](https://raw.githubusercontent.com/sumaiya-sintheaya/axiom-risk-auditor/main/assets/demo/axiom-demo.mp4) · [Caption transcript and media details](assets/demo/README.md)
 
-[![Recorded AXIOM walkthrough: fictional simulation and portfolio risk metrics](assets/demo/thumbnail.jpg)](assets/demo/axiom-demo.mp4)
+https://github.com/user-attachments/assets/0a8468dd-3c9b-4f4a-8472-127f50e415ea
 
-[![Live AXIOM dashboard: simulated portfolio risk with fictional returns](assets/screenshots/portfolio-risk-overview.webp)](docs/screenshots.md)
+[![Fictional stress replay and extended recovery trajectory](assets/screenshots/drawdown-recovery.webp)](docs/screenshots.md)
 
 **[View the full dashboard screenshot gallery](docs/screenshots.md)** — actual interface captures of five-model comparison, statistical validation, convergence, uncertainty and stress replay.
 
