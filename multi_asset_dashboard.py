@@ -7,13 +7,27 @@ from multi_asset_engine import load_asset_returns, construct_portfolio
 from risk_metrics import calculate_risk
 
 
-def render_multi_asset(generate_returns):
+def render_multi_asset(generate_returns, supplied_returns=None, data_key=None):
     st.subheader("Custom Multi-Asset Portfolio Audit")
 
-    with st.form("multi_asset_form"):
-        ticker_input = st.text_input("Asset tickers", value="SPY, QQQ, GLD, TLT")
+    public_mode = supplied_returns is not None
+    if public_mode:
+        if st.session_state.get("multi_asset_source") != data_key:
+            st.session_state.pop("multi_asset_results", None)
+            st.session_state["multi_asset_source"] = data_key
+        st.caption("Only assets in the current data source are available. No market-data requests are made.")
+        st.write("Available assets: " + ", ".join(supplied_returns.columns))
+        defaults = list(supplied_returns.columns[:4])
+        default_tickers = ", ".join(defaults)
+        default_weights = ", ".join([str(100 / len(defaults))] * len(defaults))
+    else:
+        default_tickers = "SPY, QQQ, GLD, TLT"
+        default_weights = "25, 25, 25, 25"
 
-        weight_input = st.text_input("Portfolio weights (%)", value="25, 25, 25, 25")
+    with st.form("multi_asset_form"):
+        ticker_input = st.text_input("Asset tickers", value=default_tickers)
+
+        weight_input = st.text_input("Portfolio weights (%)", value=default_weights)
 
         capital = st.number_input(
             "Portfolio starting capital ($)",
@@ -32,7 +46,7 @@ def render_multi_asset(generate_returns):
         st.session_state.pop("multi_asset_results", None)
 
         try:
-            tickers = [x.strip().upper() for x in ticker_input.split(",")]
+            tickers = [x.strip() if public_mode else x.strip().upper() for x in ticker_input.split(",")]
 
             weights = np.array(
                 [float(x.strip()) / 100 for x in weight_input.split(",")]
@@ -57,7 +71,12 @@ def render_multi_asset(generate_returns):
                 raise ValueError("Portfolio weights must total 100%.")
 
             with st.spinner("Running portfolio audit..."):
-                returns = load_asset_returns(tickers)
+                if public_mode:
+                    if len(set(tickers)) != len(tickers) or not set(tickers).issubset(supplied_returns.columns):
+                        raise ValueError("Select distinct assets from the supplied data source.")
+                    returns = supplied_returns[tickers]
+                else:
+                    returns = load_asset_returns(tickers)
 
                 historical = construct_portfolio(returns, weights)
 
@@ -123,7 +142,7 @@ def render_multi_asset(generate_returns):
         )
 
         st.metric(
-            "Historical daily portfolio volatility", f"{result['volatility']:.4f}%"
+            "Calibration daily portfolio volatility" if public_mode else "Historical daily portfolio volatility", f"{result['volatility']:.4f}%"
         )
 
         st.dataframe(result["allocation"], hide_index=True)
@@ -137,7 +156,7 @@ def render_multi_asset(generate_returns):
         st.dataframe(result["correlation"].round(4))
 
         st.caption(
-            f"{result['observations']:,} historical observations. "
+            f"{result['observations']:,} " + ("calibration observations. " if public_mode else "historical observations. ") +
             "5,000 simulations per model. "
             "Daily rebalancing. Trading costs excluded."
         )

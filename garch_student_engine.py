@@ -4,7 +4,7 @@ from arch import arch_model
 from risk_metrics import calculate_risk
 
 
-def fit_garch_student(historical):
+def fit_garch_student(historical, *, allow_nonconverged=False):
     historical = np.asarray(historical, dtype=float)
 
     if not np.isfinite(historical).all():
@@ -22,7 +22,7 @@ def fit_garch_student(historical):
 
     result = model.fit(disp="off")
 
-    if result.convergence_flag != 0:
+    if result.convergence_flag != 0 and not allow_nonconverged:
         raise RuntimeError("GARCH Student-t estimation failed")
 
     return result

@@ -2,7 +2,7 @@ import numpy as np
 from arch import arch_model
 
 
-def fit_garch(historical):
+def fit_garch(historical, *, allow_nonconverged=False):
     historical = np.asarray(historical, dtype=float)
 
     if not np.all(np.isfinite(historical)):
@@ -20,7 +20,7 @@ def fit_garch(historical):
 
     result = model.fit(disp="off")
 
-    if result.convergence_flag != 0:
+    if result.convergence_flag != 0 and not allow_nonconverged:
         raise RuntimeError("GARCH estimation failed to converge")
 
     return result

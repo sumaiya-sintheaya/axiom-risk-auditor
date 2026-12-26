@@ -2,7 +2,7 @@ import streamlit as st
 import numpy as np
 
 
-def render_backtest_validation(summary, forecasts=None):
+def render_backtest_validation(summary, forecasts=None, historical=None):
     st.subheader("Advanced Statistical Validation")
 
     var_tab, es_tab, history_tab, performance_tab, regime_tab, sensitivity_tab = st.tabs(
@@ -132,12 +132,18 @@ def render_backtest_validation(summary, forecasts=None):
     with regime_tab:
         from regime_dashboard import render_market_regimes
 
-        render_market_regimes(forecasts)
+        if historical is None:
+            render_market_regimes(forecasts)
+        else:
+            render_market_regimes(forecasts, historical=historical)
 
     with sensitivity_tab:
         from sensitivity_dashboard import render_sensitivity
 
-        render_sensitivity(forecasts)
+        if historical is None:
+            render_sensitivity(forecasts)
+        else:
+            render_sensitivity(forecasts, historical=historical)
 
 
 
