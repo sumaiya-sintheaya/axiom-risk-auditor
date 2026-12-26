@@ -8,7 +8,9 @@ This is a planned-work list, not a claim of shipped functionality.
 - [x] Verify deployment PR CI and attach revision-specific coverage evidence ([PR #6 run](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/runs/51919750531)).
 - [x] Publish and browser-test the separate static explorer (90 precomputed scenarios); provide full-engine synthetic mode for the original Streamlit dashboard.
 - [x] Verify deployed Streamlit smoke paths and signed-out access (project-owner verification; see [scope](docs/public-deployment.md)).
-- [ ] Record silent 62–90 second demonstration from tested release; capture feature screenshots.
+- [x] Capture feature screenshots and assemble the [dashboard gallery](docs/screenshots.md).
+- [x] Record and locally validate the [silent dashboard walkthrough](assets/demo/README.md).
+- [ ] Verify public GitHub media playback and direct download after merge.
 
 ## Priority 2 — research and engineering
 - [ ] Complete Jupyter notebook execution in a documented kernel; publish additional research questions with executable evidence.
