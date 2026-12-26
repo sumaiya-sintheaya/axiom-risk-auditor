@@ -1,1 +1,1 @@
-public-demo/*.html linguist-detectable=false
+public-demo/*.html -linguist-detectable
