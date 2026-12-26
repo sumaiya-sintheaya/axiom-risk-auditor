@@ -24,11 +24,22 @@ uv run --locked --with coverage coverage json -o coverage.json
 ```
 For a dated local SVG snapshot: `uv run --locked --with coverage python .github/scripts/coverage_badge.py coverage.json coverage-badge.svg`.
 
-The locked install was attempted offline during this audit but dependency wheels were not cached (cycler was the reported failure). The full suite, coverage percentage and actual live CI run were **not** reproduced. Do not interpret the 19-test subset as the full suite or the checked-in SVG as current coverage. The CI configuration sets an 80% statement-coverage gate.
+The initial offline audit could not install uncached dependency wheels; its 19-test subset was not the full suite. Subsequently, the [PR #6 CI run](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/runs/51919750531) passed on 26 December 2026, with 84.2% statement coverage (2,195 measured, 346 missed, 1,849 covered), above the configured 80% gate. The linked SVG is a snapshot calculated from the observed CI summary, not a newly executed local coverage report or evidence for a later revision. The precise PR and run link identify the measured revision.
 
-## Full historical dashboard
+## Full public-mode dashboard
 
-The prior development setup uses Python 3.11 and a locked environment. Public launch depends on an authorized fresh dataset or access to the original private snapshot. Fresh data are a new experiment, not replication. Obtain data permission before enabling network retrieval; no keys or restricted datasets should be committed.
+[Open the hosted dashboard](https://axiom-risk-auditor.streamlit.app/), or run:
+
+```bash
+uv sync --locked
+AXIOM_PUBLIC_MODE=1 uv run --locked streamlit run dashboard.py
+```
+
+The project owner verified the deployed application in a signed-out incognito window. The default fictional four-asset data, advanced coverage table, convergence, multi-asset audit, uncertainty and replay were exercised; a fictional 400-row CSV upload also produced a downloadable HTML audit. See [public deployment](public-deployment.md) for the evidence and remaining verification scope. This does not constitute independent external replication.
+
+## Private/local historical dashboard
+
+The prior development setup uses Python 3.11 and a locked environment. Historical-mode launch depends on an authorized fresh dataset or access to the original private snapshot. Fresh data are a new experiment, not replication. Obtain data permission before enabling network retrieval; no keys or restricted datasets should be committed.
 
 ```bash
 uv sync --locked
@@ -44,4 +55,4 @@ These are intended commands inferred from the source and original instructions, 
 
 ## Offline synthetic risk explorer
 
-[Public-demo candidate](../public-demo/README.md) is a separate, standalone HTML demonstration generated from existing AXIOM numerical functions. It requires no historical data or Python server to open. Rebuild with `python -m examples.synthetic_explorer`; verify with `python -m unittest -v test_synthetic_explorer` and `node public-demo/test-interface.mjs`. Seven Python tests passed; Node logic validated all 90 combinations using a minimal DOM adapter. Real browser rendering, hosting, video and full Streamlit deployment remain pending. See the demo README for the data design and exact hash.
+[Public-demo candidate](../public-demo/README.md) is a separate, standalone HTML demonstration generated from existing AXIOM numerical functions. It requires no historical data or Python server to open. Rebuild with `python -m examples.synthetic_explorer`; verify with `python -m unittest -v test_synthetic_explorer` and `node public-demo/test-interface.mjs`. Seven Python tests passed; Node logic validated all 90 combinations using a minimal DOM adapter. The separate [hosted static explorer](https://sumaiya-sintheaya.github.io/axiom-risk-auditor/) was browser-tested by the project owner. It is a limited precomputed companion, not the full Streamlit dashboard. A recorded demonstration remains pending. See the demo README for the data design and exact hash.

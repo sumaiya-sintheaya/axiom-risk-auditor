@@ -429,7 +429,7 @@ if PUBLIC_MODE:
     if result is not None:
         advanced_results, advanced_forecasts = result
         try:
-            render_backtest_validation(advanced_results, advanced_forecasts, historical=backtest_benchmark)
+            render_backtest_validation(advanced_results, advanced_forecasts, historical=backtest_benchmark, show_heading=False)
             with st.expander("Complete statistical results"):
                 st.dataframe(advanced_results.rename(columns={"Verdict": "Kupiec Verdict"}), hide_index=True)
             st.caption("Kupiec, Christoffersen, ES calibration, forecast performance, regime analysis and sensitivity use the same aligned data.")
