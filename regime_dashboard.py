@@ -14,35 +14,38 @@ def load_regime_results(historical, forecasts):
     return run_regime_audit(historical, forecasts)
 
 
-def render_market_regimes(forecasts):
+def render_market_regimes(forecasts, historical=None):
     if forecasts is None or forecasts.empty:
         st.info("Forecast data is unavailable.")
         return
 
-    path = Path(
-        "data_private/benchmark-20261204-153125/"
-        "historical_returns.csv"
-    )
-
-    if not path.exists():
-        st.info(
-            "Historical benchmark snapshot unavailable. "
-            "Regime analysis requires aligned historical returns."
-        )
-        return
-
+    supplied = historical is not None
     try:
-        returns = pd.read_csv(
-            path, index_col=0, parse_dates=True
-        ).sort_index()
+        if not supplied:
+            path = Path(
+                "data_private/benchmark-20261204-153125/"
+                "historical_returns.csv"
+            )
 
-        historical = (
-            returns[["SPY", "QQQ"]]
-            @ np.array([0.5, 0.5])
-        )
+            if not path.exists():
+                st.info(
+                    "Historical benchmark snapshot unavailable. "
+                    "Regime analysis requires aligned historical returns."
+                )
+                return
+
+            returns = pd.read_csv(
+                path, index_col=0, parse_dates=True
+            ).sort_index()
+
+            historical = (
+                returns[["SPY", "QQQ"]]
+                @ np.array([0.5, 0.5])
+            )
 
         summary, scored, regimes, diagnostics, correlations = (
-            load_regime_results(historical, forecasts)
+            run_regime_audit(historical, forecasts) if supplied
+            else load_regime_results(historical, forecasts)
         )
 
     except (ValueError, KeyError, OSError) as error:
@@ -52,7 +55,7 @@ def render_market_regimes(forecasts):
     st.markdown("**Historical Market Regime Analysis**")
 
     st.caption(
-        "50/50 SPY-QQQ historical benchmark. "
+        ("Current data source, fixed 50/50 benchmark. " if supplied else "50/50 SPY-QQQ historical benchmark. ") +
         "20-day annualized volatility with adaptive "
         "126-day calibration thresholds. "
         "Classification uses strictly prior information."

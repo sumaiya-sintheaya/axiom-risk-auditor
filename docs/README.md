@@ -8,3 +8,5 @@
 - [Research catalog](../research/)
 
 - [Silent demo storyboard](demo-storyboard.md) (planned; recording pending)
+
+- [Full public Streamlit deployment](public-deployment.md): data authorization, feature flag, run and validation instructions.

@@ -14,8 +14,7 @@ from regime_sensitivity import (
 from ranking_stability import evaluate_ranking_stability
 
 
-@st.cache_data
-def load_sensitivity_results(historical, forecasts):
+def compute_sensitivity_results(historical, forecasts):
     run_regime_audit(historical, forecasts)
 
     results, assignments = evaluate_sensitivity(
@@ -31,32 +30,39 @@ def load_sensitivity_results(historical, forecasts):
     return results, assignments, robustness, stability
 
 
-def render_sensitivity(forecasts):
+@st.cache_data
+def load_sensitivity_results(historical, forecasts):
+    return compute_sensitivity_results(historical, forecasts)
+
+def render_sensitivity(forecasts, historical=None):
     if forecasts is None or forecasts.empty:
         st.info("Forecast data is unavailable.")
         return
 
-    path = Path(
-        "data_private/benchmark-20261204-153125/"
-        "historical_returns.csv"
-    )
-
-    if not path.exists():
-        st.info("Historical benchmark snapshot unavailable.")
-        return
-
+    supplied = historical is not None
     try:
-        returns = pd.read_csv(
-            path, index_col=0, parse_dates=True
-        ).sort_index()
+        if not supplied:
+            path = Path(
+                "data_private/benchmark-20261204-153125/"
+                "historical_returns.csv"
+            )
 
-        historical = (
-            returns[["SPY", "QQQ"]]
-            @ np.array([0.5, 0.5])
-        )
+            if not path.exists():
+                st.info("Historical benchmark snapshot unavailable.")
+                return
+
+            returns = pd.read_csv(
+                path, index_col=0, parse_dates=True
+            ).sort_index()
+
+            historical = (
+                returns[["SPY", "QQQ"]]
+                @ np.array([0.5, 0.5])
+            )
 
         results, assignments, robustness, stability = (
-            load_sensitivity_results(historical, forecasts)
+            compute_sensitivity_results(historical, forecasts) if supplied
+            else load_sensitivity_results(historical, forecasts)
         )
 
     except (ValueError, KeyError, OSError) as error:

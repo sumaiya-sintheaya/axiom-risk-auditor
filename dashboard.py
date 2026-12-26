@@ -1,6 +1,7 @@
 import streamlit as st
 import numpy as np
 import pandas as pd
+import os
 
 
 from risk_metrics import calculate_risk
@@ -9,6 +10,98 @@ st.set_page_config(page_title="Axiom Risk Auditor", page_icon="📊", layout="wi
 
 st.title("AXIOM RISK AUDITOR")
 st.caption("Quantitative Financial Risk Intelligence | v0.4.0")
+
+# Explicit public deployment mode. The local/private benchmark path is unchanged.
+PUBLIC_MODE = os.getenv("AXIOM_PUBLIC_MODE") == "1"
+if not PUBLIC_MODE:
+    try:
+        PUBLIC_MODE = str(st.secrets.get("AXIOM_PUBLIC_MODE", "0")) == "1"
+    except Exception:
+        # The private workflow does not require a Streamlit secrets file.
+        pass
+
+if PUBLIC_MODE:
+    from public_data import (
+        demo_returns, parse_authorized_returns, source_key,
+        equal_weight_benchmark, rolling_benchmark, replay_windows,
+    )
+
+    st.sidebar.header("Data source")
+    source_choice = st.sidebar.radio(
+        "Calibration data",
+        ["Fictional demonstration data", "Upload authorized daily returns CSV"],
+        key="public_data_source",
+    )
+    synthetic = source_choice == "Fictional demonstration data"
+    if synthetic:
+        returns = demo_returns()
+        data_key = source_key()
+        source_label = "Fictional, seeded demonstration data (not market returns)"
+        st.warning(
+            "FULL-ENGINE DEMONSTRATION • All calculations use fictional assets, "
+            "not SPY, QQQ or historical market performance. Dates are a fictional "
+            "observation index. No market-data provider is contacted."
+        )
+    else:
+        # Uploaded data and any derived results are only used in this browser session;
+        # do not write them to files or use a shared Streamlit data cache.
+        st.warning(
+            "Uploaded data is processed by this hosted server. Upload only data you "
+            "are authorized to send and analyze here; never upload confidential data. "
+            "AXIOM does not write public-mode uploads to application files or a shared data cache."
+        )
+        st.sidebar.caption(
+            "UTF-8 CSV: Date (YYYY-MM-DD), then 2–8 asset columns of aligned decimal "
+            "daily returns (0.01 = 1%); 350–6,000 rows; maximum 2 MB."
+        )
+        allowed = st.sidebar.checkbox("I have permission to upload and analyze this data.")
+        uploaded = st.sidebar.file_uploader("Authorized daily returns CSV", type=["csv"])
+        if not allowed or uploaded is None:
+            st.session_state.pop("public_diagnostics", None)
+            st.session_state.pop("public_diagnostics_source", None)
+            st.session_state.pop("multi_asset_results", None)
+            st.info("Confirm authorization and upload a valid CSV, or use the fictional demonstration.")
+            st.stop()
+        try:
+            content = uploaded.getvalue()
+            returns = parse_authorized_returns(content)
+            data_key = source_key(content)
+        except ValueError as error:
+            st.session_state.pop("public_diagnostics", None)
+            st.session_state.pop("public_diagnostics_source", None)
+            st.session_state.pop("multi_asset_results", None)
+            st.error(f"CSV rejected: {error}")
+            st.stop()
+        source_label = "Visitor-supplied authorized daily returns (not independently authenticated)"
+        st.info(source_label)
+
+    asset_a, asset_b = map(str, returns.columns[:2])
+    benchmark = equal_weight_benchmark(returns)
+    backtest_benchmark = rolling_benchmark(returns)
+    benchmark_label = f"Fixed 50% {asset_a} / 50% {asset_b} benchmark"
+    st.caption(f"{source_label} · {len(returns):,} aligned observations · {len(returns.columns)} assets")
+    if st.session_state.get("public_diagnostics_source") != data_key:
+        st.session_state["public_diagnostics_source"] = data_key
+        st.session_state["public_diagnostics"] = {}
+
+    def public_result(name, compute, label=None):
+        """Session-scoped results, computed only with an explicit request if expensive."""
+        results = st.session_state["public_diagnostics"]
+        if name not in results:
+            if label is not None and not st.button(label, key=f"public_run_{name}"):
+                return None
+            try:
+                with st.spinner(f"Computing {name} with the original AXIOM engines..."):
+                    results[name] = compute()
+            except Exception as error:
+                st.warning(f"{name} unavailable ({type(error).__name__}). The original numerical engine did not finish successfully; no replacement result is shown.")
+                return None
+        return results[name]
+else:
+    asset_a, asset_b = "SPY", "QQQ"
+    source_label = "Historical data source: preserved snapshot or authorized Yahoo Finance retrieval"
+    benchmark_label = "Benchmark portfolio: 50% SPY / 50% QQQ"
+
 
 
 @st.cache_data
@@ -26,11 +119,11 @@ capital = st.sidebar.number_input(
     "Initial investment ($)", min_value=100, max_value=10000000, value=10000
 )
 
-spy_weight = st.sidebar.slider("SPY allocation (%)", 0, 100, 50)
+spy_weight = st.sidebar.slider(f"{asset_a} allocation (%)", 0, 100, 50)
 
 qqq_weight = 100 - spy_weight
 
-st.sidebar.write(f"QQQ allocation: {qqq_weight}%")
+st.sidebar.write(f"{asset_b} allocation: {qqq_weight}%")
 
 days = st.sidebar.selectbox("Trading days", [1, 21, 252], index=2)
 
@@ -49,15 +142,16 @@ model = st.sidebar.selectbox(
 
 # Historical data
 
-try:
-    returns = load_returns()
-except Exception as error:
-    st.error(f"Market data unavailable: {error}")
-    st.stop()
+if not PUBLIC_MODE:
+    try:
+        returns = load_returns()
+    except Exception as error:
+        st.error(f"Market data unavailable: {error}")
+        st.stop()
 
 weights = np.array([spy_weight / 100, qqq_weight / 100])
 
-historical = returns[["SPY", "QQQ"]].to_numpy() @ weights
+historical = returns[[asset_a, asset_b]].to_numpy() @ weights
 
 rng = np.random.default_rng(42)
 
@@ -100,12 +194,21 @@ def generate_returns(model_name, historical, shape):
         raise ValueError("Unknown probability model")
 
 
-simulated = generate_returns(model, historical, shape)
-if np.any(simulated <= -1):
+try:
+    simulated = generate_returns(model, historical, shape)
+except Exception as error:
+    if not PUBLIC_MODE:
+        raise
+    st.error(f"Selected model could not complete ({type(error).__name__}). Select another model or data source.")
+    st.stop()
+if not np.isfinite(simulated).all() or np.any(simulated <= -1):
     st.error("Invalid simulated return detected.")
     st.stop()
 
 final_values = capital * np.prod(1 + simulated, axis=1)
+if PUBLIC_MODE and not np.isfinite(final_values).all():
+    st.error("Nonfinite terminal portfolio values. Select a shorter horizon or a valid data source.")
+    st.stop()
 
 risk = calculate_risk(capital, final_values, confidence)
 
@@ -165,12 +268,12 @@ st.write(f"Starting capital: ${capital:,.2f}")
 st.write(f"VaR threshold: ${capital - risk['value_at_risk']:,.2f}")
 
 
-st.subheader("Historical Asset Correlation")
+st.subheader("Calibration Asset Correlation" if PUBLIC_MODE else "Historical Asset Correlation")
 st.dataframe(returns.corr().round(4))
 
 st.caption(
-    "5,000 simulated scenarios. "
-    "Historical calibration: 2021–2025. "
+    "5,000 simulated scenarios. " +
+    (f"Calibration: {source_label}. " if PUBLIC_MODE else "Historical calibration: 2021–2025. ") +
     "Assumes daily rebalancing. "
     "Constant-volatility models assume independent daily returns. "
     "GARCH models allow time-varying conditional volatility. "
@@ -188,15 +291,22 @@ for model_name in [
     "GARCH Monte Carlo",
     "GARCH Student-t",
 ]:
-    samples = generate_returns(model_name, historical, shape)
-
-    if np.any(samples <= -1):
-        st.error("Invalid simulated return detected.")
-        st.stop()
-
-    outcomes = capital * np.prod(1 + samples, axis=1)
-
-    result = calculate_risk(capital, outcomes, confidence)
+    try:
+        samples = generate_returns(model_name, historical, shape)
+        if not np.isfinite(samples).all() or np.any(samples <= -1):
+            if not PUBLIC_MODE:
+                st.error("Invalid simulated return detected.")
+                st.stop()
+            raise ValueError("Invalid simulated return")
+        outcomes = capital * np.prod(1 + samples, axis=1)
+        result = calculate_risk(capital, outcomes, confidence)
+    except Exception as error:
+        if not PUBLIC_MODE:
+            raise
+        st.warning(f"{model_name} unavailable ({type(error).__name__}); no substitute estimates are shown.")
+        comparison.append({"Model": model_name, "VaR ($)": np.nan,
+                           "Expected Shortfall ($)": np.nan, "Probability of Loss (%)": np.nan})
+        continue
 
     comparison.append(
         {
@@ -214,7 +324,7 @@ st.dataframe(comparison_df.round(2), hide_index=True)
 normal_es = comparison[0]["Expected Shortfall ($)"]
 bootstrap_es = comparison[1]["Expected Shortfall ($)"]
 
-if normal_es > 0:
+if normal_es > 0 and np.isfinite(bootstrap_es):
     disagreement = ((bootstrap_es - normal_es) / normal_es) * 100
 
     st.metric(
@@ -302,100 +412,148 @@ st.info(
 st.divider()
 from backtest_dashboard import render_backtest_validation
 
-try:
-    advanced_results = pd.read_csv(
-        "advanced_backtest_results.csv"
-    )
-
-    try:
-        advanced_forecasts = pd.read_csv(
-            "advanced_backtest_forecasts.csv"
-        )
-    except FileNotFoundError:
-        advanced_forecasts = None
-
-    render_backtest_validation(
-        advanced_results, advanced_forecasts
-    )
-
-    with st.expander("Complete statistical results"):
-        st.dataframe(
-            advanced_results.rename(
-                columns={"Verdict": "Kupiec Verdict"}
-            ),
-            hide_index=True,
-        )
-
-    st.caption(
-        "Benchmark portfolio: 50% SPY / 50% QQQ. "
-        "252-day rolling estimation window."
-    )
-
-    st.info(
-        "Kupiec tests breach frequency. "
-        "Christoffersen tests breach independence "
-        "and conditional coverage. "
-        "ES diagnostics assess joint VaR-ES calibration. "
-        "Not rejected does not prove model validity."
-    )
-
-except FileNotFoundError:
+if PUBLIC_MODE:
     st.subheader("Advanced Statistical Validation")
-    st.warning(
-        "Run advanced_backtest.py to generate results."
+    st.caption(
+        f"{benchmark_label}. Latest {len(backtest_benchmark):,} observations "
+        "at most; 252-day rolling estimation; one-day forecasts. "
+        "The rolling five-model analysis includes repeated GARCH fits and may take time. "
+        "Nonconverged fits with finite forecasts are flagged as unreliable, never treated as validated."
     )
+    from advanced_backtest import run_backtest
+    result = public_result(
+        "advanced backtest",
+        lambda: run_backtest(backtest_benchmark, window=252, return_forecasts=True, allow_nonconverged=True),
+        "Run advanced statistical validation",
+    )
+    if result is not None:
+        advanced_results, advanced_forecasts = result
+        try:
+            render_backtest_validation(advanced_results, advanced_forecasts, historical=backtest_benchmark)
+            with st.expander("Complete statistical results"):
+                st.dataframe(advanced_results.rename(columns={"Verdict": "Kupiec Verdict"}), hide_index=True)
+            st.caption("Kupiec, Christoffersen, ES calibration, forecast performance, regime analysis and sensitivity use the same aligned data.")
+        except Exception as error:
+            st.warning(f"An advanced visualization could not render ({type(error).__name__}). The complete statistical results remain available below.")
+            st.dataframe(advanced_results, hide_index=True)
+else:
+    try:
+        advanced_results = pd.read_csv(
+            "advanced_backtest_results.csv"
+        )
+
+        try:
+            advanced_forecasts = pd.read_csv(
+                "advanced_backtest_forecasts.csv"
+            )
+        except FileNotFoundError:
+            advanced_forecasts = None
+
+        render_backtest_validation(
+            advanced_results, advanced_forecasts
+        )
+
+        with st.expander("Complete statistical results"):
+            st.dataframe(
+                advanced_results.rename(
+                    columns={"Verdict": "Kupiec Verdict"}
+                ),
+                hide_index=True,
+            )
+
+        st.caption(
+            "Benchmark portfolio: 50% SPY / 50% QQQ. "
+            "252-day rolling estimation window."
+        )
+
+        st.info(
+            "Kupiec tests breach frequency. "
+            "Christoffersen tests breach independence "
+            "and conditional coverage. "
+            "ES diagnostics assess joint VaR-ES calibration. "
+            "Not rejected does not prove model validity."
+        )
+
+    except FileNotFoundError:
+        st.subheader("Advanced Statistical Validation")
+        st.warning(
+            "Run advanced_backtest.py to generate results."
+        )
 
 st.divider()
 
 st.subheader("Monte Carlo Convergence Diagnostics")
 
-convergence = pd.read_csv("convergence_results.csv")
-
-st.dataframe(convergence.round(4), hide_index=True)
-
-convergence_metric = st.selectbox(
-    "Convergence risk metric", ["VaR SD ($)", "ES SD ($)"], key="convergence_metric"
-)
-
-convergence_chart = (
-    alt.Chart(convergence)
-    .mark_line(point=True)
-    .encode(
-        x=alt.X(
-            "Simulations:Q",
-            title="Number of simulations",
-            scale=alt.Scale(type="log"),
-            axis=alt.Axis(values=[5000, 20000, 100000], format=",.0f"),
-        ),
-        y=alt.Y(f"{convergence_metric}:Q", title="Across-run standard deviation ($)"),
-        color=alt.Color("Model:N"),
-        tooltip=["Model:N", "Simulations:Q", f"{convergence_metric}:Q"],
+if PUBLIC_MODE:
+    from convergence_engine import run_convergence
+    st.caption(benchmark_label + ". Convergence uses one-day 99% risk on the selected data source.")
+    convergence = public_result(
+        "Monte Carlo convergence",
+        lambda: run_convergence(benchmark.to_numpy()),
+        "Run Monte Carlo convergence diagnostics",
     )
-    .properties(height=320)
-)
+else:
+    convergence = pd.read_csv("convergence_results.csv")
 
-st.altair_chart(convergence_chart, width="stretch")
+if convergence is not None:
+    st.dataframe(convergence.round(4), hide_index=True)
 
-st.caption(
-    "Benchmark convergence experiment. "
-    "Four probability models evaluated at "
-    "5,000, 20,000 and 100,000 simulations. "
-    "Lower standard deviation indicates "
-    "greater numerical stability, not model accuracy."
-)
+    convergence_metric = st.selectbox(
+        "Convergence risk metric", ["VaR SD ($)", "ES SD ($)"], key="convergence_metric"
+    )
+
+    convergence_chart = (
+        alt.Chart(convergence)
+        .mark_line(point=True)
+        .encode(
+            x=alt.X(
+                "Simulations:Q",
+                title="Number of simulations",
+                scale=alt.Scale(type="log"),
+                axis=alt.Axis(values=[5000, 20000, 100000], format=",.0f"),
+            ),
+            y=alt.Y(f"{convergence_metric}:Q", title="Across-run standard deviation ($)"),
+            color=alt.Color("Model:N"),
+            tooltip=["Model:N", "Simulations:Q", f"{convergence_metric}:Q"],
+        )
+        .properties(height=320)
+    )
+
+    st.altair_chart(convergence_chart, width="stretch")
+
+    st.caption(
+        "Benchmark convergence experiment. "
+        "Four probability models evaluated at "
+        "5,000, 20,000 and 100,000 simulations. "
+        "Lower standard deviation indicates "
+        "greater numerical stability, not model accuracy."
+    )
 
 st.divider()
 
 from multi_asset_dashboard import render_multi_asset
 
-render_multi_asset(generate_returns)
+if PUBLIC_MODE:
+    render_multi_asset(generate_returns, supplied_returns=returns, data_key=data_key)
+else:
+    render_multi_asset(generate_returns)
 
 st.divider()
 
 st.subheader("Model Uncertainty Quantification")
 
 try:
-    uncertainty = pd.read_csv("uncertainty_results.csv")
+    if PUBLIC_MODE:
+        from uncertainty_engine import run_uncertainty
+        uncertainty = public_result(
+            "uncertainty quantification",
+            lambda: run_uncertainty(benchmark.to_numpy()),
+            "Run model uncertainty quantification",
+        )
+        if uncertainty is None:
+            raise FileNotFoundError("Public research calculation not requested or unavailable.")
+    else:
+        uncertainty = pd.read_csv("uncertainty_results.csv")
 
     u1, u2 = st.columns(2)
 
@@ -445,7 +603,7 @@ try:
     )
 
     st.caption(
-        "Benchmark: $10,000, 50% SPY / 50% QQQ, "
+        (f"{benchmark_label}, $10,000, " if PUBLIC_MODE else "Benchmark: $10,000, 50% SPY / 50% QQQ, ") +
         "one trading day. "
         "Moving-block bootstrap with 20-day blocks "
         "and 1,000 resamples per risk confidence level. "
@@ -459,17 +617,31 @@ try:
     )
 
 except FileNotFoundError:
-    st.warning("Run uncertainty_engine.py to generate results.")
+    if not PUBLIC_MODE:
+        st.warning("Run uncertainty_engine.py to generate results.")
 
 st.divider()
 
 
-st.subheader("Historical Crisis Replay")
+st.subheader("Stress Window Replay & Recovery" if PUBLIC_MODE else "Historical Crisis Replay")
 
 try:
-    crisis_results = pd.read_csv("crisis_replay_results.csv")
-
-    crisis_paths = pd.read_csv("crisis_replay_paths.csv", parse_dates=["Date"])
+    if PUBLIC_MODE:
+        from crisis_replay import replay_authorized_returns
+        replay = public_result(
+            "stress window replay",
+            lambda: replay_authorized_returns(returns, replay_windows(returns, synthetic)),
+        )
+        if replay is None:
+            raise FileNotFoundError("Replay computation unavailable.")
+        crisis_results, crisis_paths, public_recovery_paths = replay
+        st.caption(benchmark_label + ". " + (
+            "Predefined fictional stress windows, not actual historical crises." if synthetic else
+            "Only windows supported by the uploaded date coverage are analyzed; otherwise sample thirds are shown."
+        ))
+    else:
+        crisis_results = pd.read_csv("crisis_replay_results.csv")
+        crisis_paths = pd.read_csv("crisis_replay_paths.csv", parse_dates=["Date"])
 
     crisis_display = crisis_results.rename(columns={
         "Recovery Date": "Crisis-window Recovery Date",
@@ -480,7 +652,7 @@ try:
     st.dataframe(crisis_display.round(2), hide_index=True)
 
     selected_crisis = st.selectbox(
-        "Select historical crisis", crisis_results["Crisis"].tolist()
+        "Select replay window" if PUBLIC_MODE else "Select historical crisis", crisis_results["Crisis"].tolist()
     )
 
     selected_path = crisis_paths[crisis_paths["Crisis"] == selected_crisis]
@@ -558,7 +730,7 @@ try:
 
     st.altair_chart(value_chart, width="stretch")
 
-    st.subheader("Historical Drawdown")
+    st.subheader("Replay Drawdown" if PUBLIC_MODE else "Historical Drawdown")
 
     drawdown_chart = (
         alt.Chart(selected_path)
@@ -576,7 +748,7 @@ try:
 
     st.subheader("Extended Recovery Trajectory")
     try:
-        full_recovery = pd.read_csv("crisis_recovery_paths.csv", parse_dates=["Date"])
+        full_recovery = public_recovery_paths if PUBLIC_MODE else pd.read_csv("crisis_recovery_paths.csv", parse_dates=["Date"])
         episode_path = full_recovery[full_recovery["Crisis"] == selected_crisis]
         if episode_path.empty:
             st.info("No drawdown episode to display for this crisis.")
@@ -605,28 +777,30 @@ try:
         st.warning("Run crisis_replay.py to generate extended recovery trajectories.")
 
     st.caption(
-        "Historical benchmark: $10,000, "
-        "50% SPY / 50% QQQ. "
-        "Daily rebalancing with adjusted prices. "
-        "Trading costs excluded. "
-        "Historical crisis periods differ in duration."
+        (f"{benchmark_label}, $10,000. Daily rebalancing using the current return source. "
+         "Trading costs excluded; replay windows differ in duration." if PUBLIC_MODE else
+         "Historical benchmark: $10,000, 50% SPY / 50% QQQ. "
+         "Daily rebalancing with adjusted prices. Trading costs excluded. "
+         "Historical crisis periods differ in duration.")
     )
 
     st.info(
-        "Historical replay illustrates realized "
-        "portfolio exposure during past crises. "
-        "It does not predict future crisis losses."
+        ("Replay illustrates cumulative returns and drawdown within the selected data windows. "
+         "Fictional windows are not historical crises; replay cannot predict future losses." if PUBLIC_MODE else
+         "Historical replay illustrates realized portfolio exposure during past crises. "
+         "It does not predict future crisis losses.")
     )
 
 except FileNotFoundError:
-    st.warning("Run crisis_replay.py to generate results.")
+    if not PUBLIC_MODE:
+        st.warning("Run crisis_replay.py to generate results.")
 
 st.divider()
 
 
 st.subheader("Correlation Stress Test")
 
-asset_returns = returns[["SPY", "QQQ"]]
+asset_returns = returns[[asset_a, asset_b]]
 
 asset_means = asset_returns.mean().to_numpy()
 asset_vols = asset_returns.std().to_numpy()
@@ -643,7 +817,7 @@ stress_results = []
 scenarios = [
     ("Uncorrelated", 0.0),
     ("Moderate correlation", 0.5),
-    ("Historical correlation", observed_corr),
+    ("Calibration correlation" if PUBLIC_MODE else "Historical correlation", observed_corr),
     ("Perfect correlation", 1.0),
 ]
 
@@ -768,13 +942,14 @@ td {{
 
 <h1>Quantitative Risk Audit</h1>
 
-<p>Portfolio Risk Intelligence | Version 0.3.0</p>
+<p>Portfolio Risk Intelligence | Version 0.4.0</p>
+<p>Data source: {source_label}</p>
 
 <h2>01. Portfolio Configuration</h2>
 
 <p>Initial capital: ${capital:,.2f}</p>
-<p>SPY allocation: {spy_weight}%</p>
-<p>QQQ allocation: {qqq_weight}%</p>
+<p>{asset_a} allocation: {spy_weight}%</p>
+<p>{asset_b} allocation: {qqq_weight}%</p>
 <p>Investment horizon: {days} trading days</p>
 <p>Confidence level: {confidence}%</p>
 <p>Selected model: {model}</p>
@@ -819,7 +994,7 @@ statistical significance using the Kupiec test.</p>
 
 {stress_df.round(4).to_html(index=False)}
 
-<p>Historical correlation: {observed_corr:.4f}</p>
+<p>Calibration correlation: {observed_corr:.4f}</p>
 
 <p>Stress scenarios use the normal model
 with fixed expected returns and volatility.
@@ -827,19 +1002,16 @@ Only correlation changes.</p>
 
 <h2>06. Methodology and Limitations</h2>
 
-<p>Historical data source: Yahoo Finance,
-retrieved through yfinance.</p>
+<p>{source_label}.</p>
 
-<p>Historical return observations:
+<p>Calibration return observations:
 {len(historical):,}</p>
 
 <p>Sample period:
 {returns.index.min():%Y-%m-%d}
 to {returns.index.max():%Y-%m-%d}</p>
 
-<p>The simulations assume independent daily
-returns, daily portfolio rebalancing and
-no transaction costs.</p>
+<p>Constant-volatility models assume independent daily returns; GARCH allows conditional volatility. Simulations assume daily rebalancing and no transaction costs.</p>
 
 <p>Historical performance does not guarantee
 future results. Simulation estimates are
@@ -867,7 +1039,7 @@ st.download_button(
     on_click="ignore",
 )
 
-if st.button("Save Report to Workspace"):
+if not PUBLIC_MODE and st.button("Save Report to Workspace"):
     from pathlib import Path
 
     export_folder = Path("exports_private")

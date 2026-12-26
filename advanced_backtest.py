@@ -123,13 +123,14 @@ def christoffersen_test(hits, expected):
     return chi2.sf(lr_ind, 1), chi2.sf(lr_cc, 2)
 
 
-def run_backtest(historical, window=252, *, return_forecasts=False):
+def run_backtest(historical, window=252, *, return_forecasts=False, allow_nonconverged=False):
     """One-day rolling forecasts; input returns must be chronological.
 
     The original summary is returned by default. Set return_forecasts=True
     for (summary, forecast diagnostics). Thresholds and realized losses are
     decimal returns, not dollars. Nonconverged GARCH fits are reported, not
-    silently omitted; their model verdicts are marked unreliable.
+    silently omitted; their model verdicts are marked unreliable when
+    allow_nonconverged is explicitly enabled. The default remains strict.
     """
     from garch_engine import fit_garch
     from garch_student_engine import fit_garch_student
@@ -156,14 +157,14 @@ def run_backtest(historical, window=252, *, return_forecasts=False):
         mu = past.mean()
         sigma = past.std(ddof=1)
 
-        fitted = fit_garch(past)
+        fitted = fit_garch(past, allow_nonconverged=True) if allow_nonconverged else fit_garch(past)
 
         forecast = fitted.forecast(horizon=1, reindex=False)
 
         garch_mu = float(fitted.params["mu"]) / 100
 
         garch_sigma = np.sqrt(forecast.variance.iloc[-1, 0]) / 100
-        student_fit = fit_garch_student(past)
+        student_fit = fit_garch_student(past, allow_nonconverged=True) if allow_nonconverged else fit_garch_student(past)
 
         student_forecast = student_fit.forecast(horizon=1, reindex=False)
 

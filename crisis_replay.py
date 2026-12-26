@@ -129,6 +129,22 @@ def run_crisis_replay(include_recovery_paths=False):
         ("2020 COVID Crash", "2020-02-20", "2020-03-23"),
         ("2022 Market Downturn", "2022-01-01", "2022-12-31"),
     ]
+    return _replay_portfolio(portfolio, crises, prices.index, capital, include_recovery_paths)
+
+
+def replay_authorized_returns(returns, windows):
+    """Run the existing replay/recovery mathematics on supplied returns only.
+
+    Windows are (label, start position inclusive, stop position exclusive).
+    This function never retrieves external data.
+    """
+    portfolio = returns.iloc[:, :2].mean(axis=1)
+    crises = [(name, portfolio.index[start], portfolio.index[stop - 1])
+              for name, start, stop in windows]
+    return _replay_portfolio(portfolio, crises, portfolio.index, 10000, True)
+
+
+def _replay_portfolio(portfolio, crises, baseline_index, capital, include_recovery_paths):
     results = []
     paths = []
     recovery_paths = []
@@ -137,7 +153,7 @@ def run_crisis_replay(include_recovery_paths=False):
         if len(daily) < 10:
             raise ValueError(f"Insufficient data: {name}")
         values = capital * (1 + daily).cumprod()
-        baseline = prices.index[prices.index < daily.index[0]][-1]
+        baseline = baseline_index[baseline_index < daily.index[0]][-1]
         values = pd.concat([pd.Series([capital], index=[baseline]), values])
         peak = values.cummax()
         drawdown = (values / peak - 1) * 100
