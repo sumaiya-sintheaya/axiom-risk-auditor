@@ -4,7 +4,8 @@ The v0.4.0 source edition is a collection of Python modules at repository root. 
 
 ```mermaid
 flowchart LR
-    A["market_data / multi_asset_engine"] --> B["Portfolio returns"]
+    A["market_data / multi_asset_engine — local historical mode"] --> B["Portfolio returns"]
+    P["public_data — fictional or visitor CSV"] --> B
     B --> C["dashboard.generate_returns"]
     C --> D["risk_metrics"]
     B --> E["advanced_backtest"]
@@ -14,13 +15,16 @@ flowchart LR
     G --> H
     D --> H
     B --> I["convergence / uncertainty / crisis scripts"]
-    I --> J["Generated CSVs"]
+    I --> J["Generated CSVs (private mode)"]
     J --> H
+    I --> K["In-memory calculations (public mode)"]
+    K --> H
 ```
 
 | Boundary | Files | Contract |
 |---|---|---|
-| Data | [market_data](../market_data.py), [multi_asset_engine](../multi_asset_engine.py) | Chronological adjusted-price returns; private data or explicitly authorized download |
+| Public data | [public_data](../public_data.py) | Seeded fictional decimal returns or validated authorized visitor CSV; no provider requests |
+| Private data | [market_data](../market_data.py), [multi_asset_engine](../multi_asset_engine.py) | Chronological adjusted-price returns; private data or explicitly authorized download |
 | Simulation | [model_comparison](../model_comparison.py), [GARCH](../garch_engine.py), [Student-t GARCH](../garch_student_engine.py), [GARCH simulation](../garch_simulation.py) | Arrays of simulated decimal returns; validation rejects invalid inputs |
 | Risk | [risk_metrics](../risk_metrics.py), [tail_forecasts](../tail_forecasts.py) | Positive losses, negative gains; dollar or return units as caller chooses |
 | Forecasting | [advanced_backtest](../advanced_backtest.py), [backtest](../backtest.py), [es_calibration](../es_calibration.py) | Chronological history to rolling forecasts and test summaries |
@@ -29,4 +33,4 @@ flowchart LR
 | Interface | [dashboard](../dashboard.py), [validation](../backtest_dashboard.py), [forecast performance](../forecast_performance_dashboard.py), [regime](../regime_dashboard.py), [sensitivity](../sensitivity_dashboard.py) | Streamlit pages and tables; some require pre-generated results |
 | Research | [research](../research/), [manifest](../research_manifest.py) | Self-contained public experiment artifacts and private-data fingerprints |
 
-The public dashboard currently requires data access; convergence output is read from disk unconditionally. This is a deployment prerequisite, not a completed public demo.
+In public mode, on-demand diagnostics operate on the selected return source in memory rather than private generated CSVs. The local historical workflow retains its separate original data and CSV prerequisites. See [public deployment](public-deployment.md).

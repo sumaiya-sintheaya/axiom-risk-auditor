@@ -2,8 +2,9 @@ import streamlit as st
 import numpy as np
 
 
-def render_backtest_validation(summary, forecasts=None, historical=None):
-    st.subheader("Advanced Statistical Validation")
+def render_backtest_validation(summary, forecasts=None, historical=None, *, show_heading=True):
+    if show_heading:
+        st.subheader("Advanced Statistical Validation")
 
     var_tab, es_tab, history_tab, performance_tab, regime_tab, sensitivity_tab = st.tabs(
         [

@@ -5,6 +5,7 @@
 **Quantitative portfolio risk research and statistical forecast validation** · v0.4.0 source edition
 
 [![Automated tests](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/workflows/tests.yml)
+[![Statement coverage snapshot: 84.2% (PR #6)](coverage-badge.svg)](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/runs/51919750531)
 [![Research](https://img.shields.io/badge/research-reproducible%20synthetic%20experiments-345F74)](research/)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Rights](https://img.shields.io/badge/rights-reserved-lightgrey)](COPYRIGHT.md)
@@ -13,7 +14,17 @@ AXIOM investigates how distributional assumptions, volatility dynamics and stati
 
 **[Research](research/) · [Explore the source](docs/architecture.md) · [Technical documentation](docs/) · [Verify results](docs/reproducibility.md) · [Runnable example](examples/) · [Roadmap](ROADMAP.md) · [Release notes](RELEASE_NOTES_v0.4.0.md)**
 
-**Offline synthetic explorer:** [download and open the standalone HTML](public-demo/index.html) ([design and validation](public-demo/README.md)). This separate demonstration presents 90 precomputed synthetic scenarios using AXIOM's source functions; actual browser rendering and public hosting remain pending. **Streamlit live application and recorded video:** not yet independently verified. The original dashboard setup is in [reproducibility](docs/reproducibility.md).
+## Try the full research dashboard
+
+**[Launch AXIOM Risk Auditor](https://axiom-risk-auditor.streamlit.app/)** — public, interactive Streamlit application. No GitHub account is needed to explore the demo.
+
+The hosted application runs the actual quantitative engines on seeded fictional returns by default, or an authorized daily-returns CSV supplied by a visitor. No market-data provider is contacted in public mode. The fictional demonstration is not a market-performance backtest.
+
+- Compare five probability models, VaR, expected shortfall and simulated portfolio distributions.
+- Run rolling forecast validation, convergence diagnostics, multi-asset audits, uncertainty estimation and fictional stress-window replay.
+- Try the [fictional upload example](examples/fictional_upload_returns.csv) and export the HTML quantitative risk audit.
+
+[Public deployment and data boundary](docs/public-deployment.md) · [Reproduction and verification evidence](docs/reproducibility.md)
 
 ## Explore the research
 
@@ -32,7 +43,8 @@ Both experiments are synthetic or analytical: they do not establish market perfo
 
 ```mermaid
 flowchart TD
-    A["Historical returns / private snapshot or authorized retrieval"] --> B["Portfolio weighting"]
+    A["Private snapshot or authorized retrieval (local mode)"] --> B["Portfolio weighting"]
+    P["Seeded fictional returns or authorized CSV (public mode)"] --> B
     B --> C["Simulation: Normal / Bootstrap / Student-t"]
     B --> D["Conditional volatility: Gaussian or Student-t GARCH"]
     C --> E["VaR / ES / distribution"]
@@ -51,7 +63,7 @@ flowchart TD
 
 | Capability | Source |
 |---|---|
-| Portfolio inputs and daily weighted returns | [market_data.py](market_data.py), [multi_asset_engine.py](multi_asset_engine.py) |
+| Portfolio inputs and daily weighted returns | [public_data.py](public_data.py), [market_data.py](market_data.py), [multi_asset_engine.py](multi_asset_engine.py) |
 | Gaussian and Student-t simulation; historical bootstrap | [model_comparison.py](model_comparison.py), [dashboard.py](dashboard.py) |
 | Conditional volatility | [garch_engine.py](garch_engine.py), [garch_student_engine.py](garch_student_engine.py), [garch_simulation.py](garch_simulation.py) |
 | Tail risk, drawdown and recovery | [risk_metrics.py](risk_metrics.py), [tail_forecasts.py](tail_forecasts.py), [crisis_replay.py](crisis_replay.py) |
@@ -79,13 +91,20 @@ python -m unittest -v test_tail_forecasts test_model_comparison
 
 [Exact expected outputs and validation scope](docs/reproducibility.md). The 19-test subset was run on the supplied baseline snapshot; it is not the full CI suite.
 
-The full dashboard uses external market data or a private benchmark snapshot and generated CSVs. See the [full setup and constraints](docs/reproducibility.md) before launching. Do not confuse a fresh download with reproduction of the preserved historical benchmark.
+Run the full public-mode dashboard locally without market data from a locked environment:
+
+```bash
+uv sync --locked
+AXIOM_PUBLIC_MODE=1 uv run --locked streamlit run dashboard.py
+```
+
+The private historical workflow is separate. A fresh download does not reproduce the preserved historical benchmark. See [full setup and constraints](docs/reproducibility.md).
 
 ## Engineering & research integrity
 
 - [CI configuration](.github/workflows/tests.yml) · [coverage workflow](docs/reproducibility.md#full-test-suite-and-coverage)
 - [Research manifest](research_manifest.json) records prior private benchmark fingerprints and experimental parameters; those inputs are not publicly distributed.
-- The checked-in [coverage SVG](coverage-badge.svg) is a historical snapshot, not a live verification of this revision. Consult Actions reports before claiming current coverage.
+- The [coverage snapshot](coverage-badge.svg) records **84.2% statement coverage** (1,849 of 2,195 statements) from the [PR #6 CI run](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/runs/51919750531), 26 December 2026. It is not a live coverage claim for later revisions.
 - [Limitations](docs/limitations.md) · [Citation](CITATION.cff) · [Contributing](CONTRIBUTING.md) · [Rights and permissions](COPYRIGHT.md)
 
 **Creator, Project Owner & Lead Developer:** Sheikh Sumaiya Sintheaya.

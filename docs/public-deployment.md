@@ -38,12 +38,12 @@ Fictional replay windows are labelled fictional. Uploaded datasets use named his
 
 No precomputed static explorer outputs or private generated CSVs are read by the public-mode dashboard. Public report exports download to the visitor's browser rather than writing into the server workspace.
 
-Before advertising the public application:
-1. Run GitHub Actions successfully on the deployment pull request.
-2. Verify the live website opens without data errors.
-3. Change capital, horizon, model and confidence; verify metrics and all five models.
-4. Run advanced backtesting, convergence and uncertainty; inspect the actual six validation tabs and model fit warnings.
-5. Exercise multi-asset and drawdown/recovery analysis; test with a nonconfidential authorized sample CSV.
-6. Confirm no private data files or provider downloads are needed.
+## Deployment verification — 26 December 2026
 
-Local review ran the NumPy/pandas/SciPy data-boundary and numerical subset. The full locked Streamlit/GARCH integration remains subject to GitHub Actions and live app verification. The public mode does not reproduce the private historical benchmark.
+- [PR #6](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/pull/6): [CI passed](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/runs/51919750531) with 84.2% statement coverage on that run.
+- [Public dashboard](https://axiom-risk-auditor.streamlit.app/): project owner confirmed successful access in an incognito window.
+- Default fictional source: visible risk overview, five-model comparison, basic validation, advanced VaR coverage (504 rolling forecasts), convergence, multi-asset audit, uncertainty and stress/recovery diagnostics. With $10,000, 50/50 DEMO_A/DEMO_B, 252 trading days and 95% confidence, the displayed normal-model VaR was $1,600.24, ES $2,160.30 and probability of loss 25.26%. These are illustrative, not market-risk estimates.
+- An authorized fictional [400-row example](../examples/fictional_upload_returns.csv) was uploaded successfully and the generated HTML report opened locally. The report showed 148 out-of-sample observations after the 252-day rolling window.
+- The five additional advanced validation tabs were visible but their individual outputs were not separately inspected in the live verification. Independent replication, broader input testing and a recorded demonstration remain outstanding.
+
+The public mode does not reproduce the private historical benchmark. The recorded verification applies to the tested deployment, not automatically to future revisions.
