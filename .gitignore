@@ -24,3 +24,11 @@ advanced_backtest_forecasts.csv
 crisis_recovery_paths.csv
 
 /axiom-private-restore/
+
+# Local coverage and notebook artifacts
+.coverage
+coverage.json
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ipynb_checkpoints/
