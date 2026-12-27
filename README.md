@@ -8,7 +8,8 @@
 [![Statement coverage snapshot: 84.2% (PR #6)](coverage-badge.svg)](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/actions/runs/51919750531)
 [![Research](https://img.shields.io/badge/research-reproducible%20synthetic%20experiments-345F74)](research/)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Rights](https://img.shields.io/badge/rights-reserved-lightgrey)](COPYRIGHT.md)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+
 
 AXIOM investigates how distributional assumptions, volatility dynamics and statistical validation change the interpretation of financial risk. It is intended for quantitative finance learners and researchers exploring portfolio risk forecasts, not for production risk certification or investment recommendations.
 
@@ -117,4 +118,10 @@ The private historical workflow is separate. A fresh download does not reproduce
 
 **Creator, Project Owner & Lead Developer:** Sheikh Sumaiya Sintheaya.
 
-Copyright © 2026 Sheikh Sumaiya Sintheaya. All rights reserved in original contributions. No open-source license is assigned. Developed as a student research and software portfolio project with AI-assisted coding, debugging and documentation.
+Copyright © 2026 Sheikh Sumaiya Sintheaya.
+
+Axiom Risk Auditor is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). All rights not granted under the applicable license are reserved.
+
+See [Copyright and Ownership](COPYRIGHT.md) for attribution, ownership and commercial licensing information.
+
+Developed as an independent student research and software project. AI tools were used during development, including documentation and debugging.

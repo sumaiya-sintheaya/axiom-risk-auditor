@@ -1,9 +1,33 @@
-Copyright notice
 
-Copyright © 2026 Sheikh Sumaiya Sintheaya.
+# Copyright and Ownership
 
-All rights reserved in the original contributions to Axiom Risk Auditor.
+Required Notice: Copyright © 2026 Sheikh Sumaiya Sintheaya — Axiom Risk Auditor (https://github.com/sumaiya-sintheaya/axiom-risk-auditor)
 
-Except as permitted by applicable law or GitHub's Terms of Service, no additional permission to reproduce, modify, distribute or commercially exploit these contributions is granted without prior written authorization.
+## Authorship
 
-Third-party components remain subject to their respective licences.
+Creator, Project Owner and Lead Developer:
+Sheikh Sumaiya Sintheaya.
+
+## Software Licensing
+
+Axiom Risk Auditor's original software source code is made available under the PolyForm Noncommercial License 1.0.0, to the extent that the copyright holder holds the necessary licensing rights.
+
+See [LICENSE](LICENSE) for the complete licensing terms.
+
+All rights not granted under the applicable license are reserved.
+
+## Third-Party Materials
+
+Third-party dependencies and materials remain subject to their respective licenses and terms.
+
+Project branding, logos, artwork, datasets and other non-software assets are not covered by the software license unless explicitly indicated.
+
+## Commercial Licensing
+
+Commercial permissions beyond those granted by the license may be negotiated separately with the copyright holder.
+
+## Attribution
+
+Academic citation is encouraged. See [CITATION.cff](CITATION.cff) for citation information.
+
+Independent modifications must not be misrepresented as official versions of Axiom Risk Auditor.
