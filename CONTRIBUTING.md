@@ -41,11 +41,24 @@ proprietary datasets or personal credentials.
 AXIOM Risk Auditor is independently developed
 and maintained by Sheikh Sumaiya Sintheaya.
 
-Participation does not grant permission to reproduce,
-redistribute or modify the software beyond the rights
-permitted by applicable law or explicit authorization.
+The original software source code is available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE).
 
-See COPYRIGHT.md for further information.
+See [COPYRIGHT.md](COPYRIGHT.md) for further information
+regarding ownership, attribution and commercial licensing.
+
+
+## Contributor License Agreement (CLA)
+
+A Contributor License Agreement is being established.
+
+Until the agreement is finalized and the contribution
+rights are secured, external substantive code contributions
+will not be merged into the official repository.
+
+Technical feedback, research discussions, bug reports
+and methodological suggestions remain welcome.
+
 
 ## Reproducible contributions
 
