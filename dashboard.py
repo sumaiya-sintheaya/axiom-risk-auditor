@@ -10,7 +10,7 @@ st.set_page_config(page_title="Axiom Risk Auditor", page_icon="📊", layout="wi
 
 st.title("AXIOM RISK AUDITOR")
 st.caption("Quantitative Financial Risk Intelligence | v0.4.0")
-
+st.caption("© 2026 Sheikh Sumaiya Sintheaya · Source-available software · [PolyForm Noncommercial 1.0.0](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/blob/main/LICENSE) · [Copyright and licensing](https://github.com/sumaiya-sintheaya/axiom-risk-auditor/blob/main/COPYRIGHT.md)")
 # Explicit public deployment mode. The local/private benchmark path is unchanged.
 PUBLIC_MODE = os.getenv("AXIOM_PUBLIC_MODE") == "1"
 if not PUBLIC_MODE:
