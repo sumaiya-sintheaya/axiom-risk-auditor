@@ -1,0 +1,223 @@
+name: AXIOM CLA Verification
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to recheck"
+        required: true
+        type: string
+
+# Run only trusted base-branch workflow code. Never check out or run a PR.
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: axiom-cla-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify maintainer approval for the current PR revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLA_APPROVALS: ${{ secrets.AXIOM_CLA_APPROVALS }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          import re
+          import sys
+          import urllib.request
+
+          CONTEXT = "AXIOM CLA / verified"
+          AGREEMENTS = {
+              "individual": (
+                  "CLA-INDIVIDUAL.md", "1.0",
+                  "af37c1e68072003694735a91ed7df88577c8659e81f2d5f234828c7e5bc25243",
+              ),
+              "entity": (
+                  "CLA-ENTITY.md", "1.0",
+                  "7da5556fd3fdb995880a04531d924ffd4f641dac056f8b48c4e60304004820a7",
+              ),
+          }
+
+          def unique_keys(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError("duplicate key")
+                  result[key] = value
+              return result
+
+          def sha40(value):
+              return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value) is not None
+
+          def status_for(registry_text, pr, repo, document_digest):
+              """Check a private maintainer attestation, not legal identity or signatures."""
+              try:
+                  registry = json.loads(registry_text, object_pairs_hook=unique_keys)
+                  if (
+                      not isinstance(registry, dict)
+                      or type(registry.get("schema")) is not int
+                      or registry["schema"] != 1
+                      or not isinstance(registry.get("approvals"), list)
+                      or not all(isinstance(a, dict) for a in registry["approvals"])
+                  ):
+                      return False, "Approval registry missing or invalid"
+
+                  number = pr["number"]
+                  head = pr["head"]["sha"]
+                  matches = [
+                      a for a in registry["approvals"]
+                      if type(a.get("pr")) is int and a["pr"] == number
+                      and a.get("head") == head
+                  ]
+                  if len(matches) != 1:
+                      return False, "No unique approval for this exact PR revision"
+                  approval = matches[0]
+                  if approval.get("all_contributors_reviewed") is not True:
+                      return False, "Maintainer review not recorded"
+
+                  mode = approval.get("mode")
+                  records = approval.get("agreement_records")
+                  if not isinstance(records, list):
+                      return False, "Agreement record references missing or invalid"
+
+                  if mode == "maintainer-only":
+                      # No automatic owner bypass: an exact-PR attestation is still required.
+                      # The maintainer must actually review all authors and co-authors.
+                      if (
+                          records
+                          or pr["user"]["login"].casefold() != repo.split("/", 1)[0].casefold()
+                          or pr["head"]["repo"]["full_name"].casefold() != repo.casefold()
+                      ):
+                          return False, "Maintainer-only approval is not applicable"
+                      return True, "Maintainer-only revision reviewed"
+
+                  if mode != "external" or not records:
+                      return False, "No external agreement records referenced"
+
+                  seen = set()
+                  digest_cache = {}
+                  for record in records:
+                      if not isinstance(record, dict):
+                          return False, "Agreement record reference invalid"
+                      reference = record.get("record")
+                      kind = record.get("kind")
+                      if (
+                          not isinstance(reference, str)
+                          or re.fullmatch(r"CLA-[A-Za-z0-9_-]{1,60}", reference) is None
+                          or reference in seen
+                          or kind not in AGREEMENTS
+                      ):
+                          return False, "Agreement record reference invalid"
+                      seen.add(reference)
+                      filename, version, expected_digest = AGREEMENTS[kind]
+                      if record.get("version") != version or record.get("sha256") != expected_digest:
+                          return False, "Agreement version or document digest mismatch"
+                      if kind not in digest_cache:
+                          digest_cache[kind] = document_digest(filename)
+                      if digest_cache[kind] != expected_digest:
+                          return False, "Published agreement changed; review required"
+
+                  return True, "Maintainer approval verified for this revision"
+              except (ValueError, TypeError, KeyError, AttributeError):
+                  return False, "Approval registry missing or invalid"
+
+          def main():
+              repo = os.environ["GITHUB_REPOSITORY"]
+              api = os.environ["GITHUB_API_URL"]
+              token = os.environ["GH_TOKEN"]
+              event_name = os.environ["GITHUB_EVENT_NAME"]
+
+              def request(path, payload=None):
+                  data = None if payload is None else json.dumps(payload).encode("utf-8")
+                  req = urllib.request.Request(
+                      api + path,
+                      data=data,
+                      headers={
+                          "Authorization": "Bearer " + token,
+                          "Accept": "application/vnd.github+json",
+                          "Content-Type": "application/json",
+                          "X-GitHub-Api-Version": "2022-11-28",
+                      },
+                      method="GET" if payload is None else "POST",
+                  )
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      return json.load(response)
+
+              def status(head, state, description):
+                  request(
+                      f"/repos/{repo}/statuses/{head}",
+                      {
+                          "context": CONTEXT,
+                          "state": state,
+                          "description": description,
+                          "target_url": (
+                              f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/"
+                              f"{os.environ['GITHUB_RUN_ID']}"
+                          ),
+                      },
+                  )
+
+              def document_digest(filename):
+                  doc = request(f"/repos/{repo}/contents/{filename}?ref=main")
+                  return hashlib.sha256(base64.b64decode(doc["content"])).hexdigest()
+
+              head = None
+              try:
+                  with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
+                      event = json.load(handle)
+                  if event_name == "pull_request_target":
+                      number = event["pull_request"]["number"]
+                  elif event_name == "workflow_dispatch":
+                      number = int(event["inputs"]["pr_number"])
+                  else:
+                      raise ValueError("unsupported event")
+                  if type(number) is not int or number < 1:
+                      raise ValueError("invalid PR number")
+
+                  pr = request(f"/repos/{repo}/pulls/{number}")
+                  if (
+                      pr["number"] != number
+                      or pr["state"] != "open"
+                      or pr["base"]["ref"] != "main"
+                      or pr["base"]["repo"]["full_name"].casefold() != repo.casefold()
+                      or not sha40(pr["head"]["sha"])
+                  ):
+                      print("No eligible open pull request targeting main.")
+                      return 1
+                  head = pr["head"]["sha"]
+                  status(head, "pending", "Checking recorded CLA approval")
+                  approved, message = status_for(
+                      os.environ.get("CLA_APPROVALS", ""), pr, repo, document_digest
+                  )
+                  status(head, "success" if approved else "failure", message)
+                  print(message)
+                  return 0 if approved else 1
+              except Exception:
+                  # Never print registry contents, API response bodies, or credentials.
+                  if head is not None:
+                      try:
+                          status(head, "error", "Verification error; recheck required")
+                      except Exception:
+                          pass
+                  print("CLA verification could not complete; manual recheck required.")
+                  return 1
+
+          if __name__ == "__main__":
+              sys.exit(main())
+          PY
