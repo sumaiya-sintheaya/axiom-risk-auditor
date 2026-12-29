@@ -57,7 +57,15 @@ AXIOM maintains two contributor license agreements:
 
 Both agreements are published. Electronic acceptance
 and automated verification are currently being tested.
+Both agreements are published. Electronic acceptance
+and automated verification are currently being tested.
 
+Automated verification checks recorded maintainer approval
+for a specific pull request revision. It does not independently
+establish contributor identity, legal authority, or agreement validity.
+
+Until the acceptance procedure is activated, substantive
+external contributions will not be merged.
 Until the acceptance procedure is activated, substantive
 external contributions will not be merged.
 
