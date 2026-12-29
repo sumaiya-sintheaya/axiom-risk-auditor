@@ -9,7 +9,11 @@
 [![Research](https://img.shields.io/badge/research-reproducible%20synthetic%20experiments-345F74)](research/)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
-
+[![Source](https://img.shields.io/badge/Source-Available-blue)](LICENSE)
+[![CLA verification](https://img.shields.io/badge/CLA%20verification-Required-2EA44F)](CONTRIBUTING.md)
+[![Contributions](https://img.shields.io/badge/Feedback-Welcome-345F74)](CONTRIBUTING.md)
+[![Citation](https://img.shields.io/badge/Citation-Available-2EA44F)](CITATION.cff)
+[![Commercial licensing](https://img.shields.io/badge/Commercial%20licensing-By%20agreement-8250DF)](COPYRIGHT.md#commercial-licensing)
 
 AXIOM investigates how distributional assumptions, volatility dynamics and statistical validation change the interpretation of financial risk. It is intended for quantitative finance learners and researchers exploring portfolio risk forecasts, not for production risk certification or investment recommendations.
 
