@@ -50,14 +50,25 @@ regarding ownership, attribution and commercial licensing.
 
 ## Contributor License Agreement (CLA)
 
-A Contributor License Agreement is being established.
+AXIOM maintains two contributor license agreements:
 
-Until the agreement is finalized and the contribution
-rights are secured, external substantive code contributions
-will not be merged into the official repository.
+- [Individual Contributor License Agreement](CLA-INDIVIDUAL.md)
+- [Entity Contributor License Agreement](CLA-ENTITY.md)
 
-Technical feedback, research discussions, bug reports
+Both agreements are published. Electronic acceptance
+and automated verification are currently being tested.
+
+Until the acceptance procedure is activated, substantive
+external contributions will not be merged.
+
+Technical feedback, research discussions, bug reports,
 and methodological suggestions remain welcome.
+
+Do not submit signed agreements, personal identification,
+or confidential authorization records through public
+GitHub issues or pull requests.
+
+
 
 
 ## Reproducible contributions
