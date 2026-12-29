@@ -10,8 +10,7 @@ Sheikh Sumaiya Sintheaya.
 
 ## Software Licensing
 
-Axiom Risk Auditor's original software source code is made available under the PolyForm Noncommercial License 1.0.0, to the extent that the copyright holder holds the necessary licensing rights.
-
+Axiom Risk Auditor's original software source code, software tests, accompanying technical documentation, and technical diagrams are made available under the PolyForm Noncommercial License 1.0.0, to the extent that the copyright holder holds the necessary licensing rights. For this licensing grant, references to software include these specified materials.
 See [LICENSE](LICENSE) for the complete licensing terms.
 
 All rights not granted under the applicable license are reserved.
@@ -20,8 +19,7 @@ All rights not granted under the applicable license are reserved.
 
 Third-party dependencies and materials remain subject to their respective licenses and terms.
 
-Project branding, logos, artwork, datasets and other non-software assets are not covered by the software license unless explicitly indicated.
-
+Project branding, logos, artwork, datasets, and other assets not expressly included under Software Licensing remain outside the scope of the software license unless explicitly indicated otherwise.
 ## Commercial Licensing
 
 Commercial permissions beyond those granted by the license may be negotiated separately with the copyright holder.
