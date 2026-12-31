@@ -102,7 +102,19 @@ function render(){
  byId("comparison-note").textContent=ranked[0]+" has the largest estimated ES in this exact simulated scenario. This is not a model-performance ranking.";
  byId("drawdown").innerHTML=drawdownChart(sc);byId("maxdd").textContent="Maximum drawdown: "+percent(sc.max_drawdown);byId("underwater").textContent="Days below peak: "+sc.underwater_days;
  const rows=sc.backtest.filter(r=>r.Confidence===Number(conf));
- byId("backtest").innerHTML=rows.map(r=>'<tr><td>'+esc(r.Model)+'</td><td>'+r.Observations+'</td><td>'+r.Breaches+'</td><td>'+percent(r["Observed (%)"])+'</td><td>'+r["P-value"].toFixed(4)+'</td><td class="'+(r.Verdict==="REJECTED"?"reject":"keep")+'">'+esc(r.Verdict)+'</td></tr>').join("");
+ const backtest=byId("backtest");
+ backtest.replaceChildren();
+ for(const r of rows){
+  const row=document.createElement("tr");
+  const values=[r.Model,r.Observations,r.Breaches,percent(r["Observed (%)"]),r["P-value"].toFixed(4),r.Verdict];
+  for(const [i,value] of values.entries()){
+   const cell=document.createElement("td");
+   cell.textContent=String(value);
+   if(i===5)cell.className=r.Verdict==="REJECTED"?"reject":"keep";
+   row.append(cell);
+  }
+  backtest.append(row);
+ }
  byId("backtest-note").textContent="Nominal breach rate: "+(100-Number(conf))+"%. Kupiec assesses unconditional coverage only. It does not establish independence or ES calibration.";
 }
 for(const id of ["capital","weight","horizon","confidence","model"])byId(id).addEventListener(id==="capital"?"input":"change",render);
